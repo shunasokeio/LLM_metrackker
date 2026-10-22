@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  packageNames is omitted on purpose. If it is set, the OS never delivers
+  TYPE_WINDOW_STATE_CHANGED for Home/Settings/other apps, so session_end
+  cannot fire when a target app is backgrounded.
+
+  Target packages (also in Allowlist.kt):
+    com.openai.chatgpt
+    com.anthropic.claude
+    com.google.android.apps.bard
+
+  onAccessibilityEvent reads event.packageName first and returns immediately
+  for anything else. It never reads text/CharSequence fields.
+  canRetrieveWindowContent is false so the view tree is not available.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeViewTextChanged|typeViewTextSelectionChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:notificationTimeout="0"
+    android:accessibilityFlags="flagDefault|flagIncludeNotImportantViews"
+    android:canRetrieveWindowContent="false"
+    android:canRequestTouchExplorationMode="false"
+    android:canRequestFilterKeyEvents="false"
+    android:description="@string/accessibility_service_description" />

@@ -1,0 +1,52 @@
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const { describe, it, assert } = require('../../native-app/test/harness');
+
+const root = path.join(__dirname, '..');
+
+function read(rel) {
+  return fs.readFileSync(path.join(root, rel), 'utf8');
+}
+
+describe('android privacy constraints', () => {
+  it('never reads AccessibilityEvent text/CharSequence APIs in the service', () => {
+    const src = read('app/src/main/java/research/llmtiming/android/TimingAccessibilityService.kt');
+    assert.equal(/event\.getText/.test(src), false);
+    assert.equal(/event\.getBeforeText/.test(src), false);
+    assert.equal(/event\.text\b/.test(src), false);
+    assert.equal(/event\.beforeText/.test(src), false);
+    assert.equal(/toString\(\s*event/.test(src), false);
+    assert.ok(src.includes('Only the event time is used'));
+    assert.ok(src.includes('event.eventTime'));
+  });
+
+  it('filters package allowlist before closing sessions on other apps', () => {
+    const src = read('app/src/main/java/research/llmtiming/android/TimingAccessibilityService.kt');
+    assert.ok(src.includes('OverlayPackages.isOverlay'));
+    assert.ok(src.includes('Allowlist.contains(pkg)'));
+    assert.ok(src.indexOf('isTypingSignal') < src.indexOf('Allowlist.contains(pkg)'));
+    assert.ok(src.includes('appPackage = sessionPkg'));
+  });
+
+  it('persists only the five timing fields', () => {
+    const src = read('app/src/main/java/research/llmtiming/android/EventRecord.kt');
+    assert.ok(src.includes('"timestamp" to timestamp'));
+    assert.ok(src.includes('"event_type" to eventType'));
+    assert.ok(src.includes('"participant_id" to participantId'));
+    assert.ok(src.includes('"platform" to platform'));
+    assert.ok(src.includes('"app_package" to appPackage'));
+    assert.equal(/"text"/.test(src), false);
+    assert.equal(/content/.test(src), false);
+  });
+
+    it('does not request window content in the accessibility metadata', () => {
+        const xml = read('app/src/main/res/xml/accessibility_service_config.xml');
+        assert.ok(xml.includes('android:canRetrieveWindowContent="false"'));
+        assert.ok(xml.includes('com.openai.chatgpt'));
+        assert.ok(xml.includes('com.anthropic.claude'));
+        assert.ok(xml.includes('com.google.android.apps.bard'));
+        assert.equal(/android:packageNames=/.test(xml), false);
+    });
+});

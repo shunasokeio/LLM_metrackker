@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /participants/{participantId}/events/{eventId} {
+      allow create: if request.auth != null
+        && request.resource.data.participant_id == participantId
+        && request.resource.data.platform == "android"
+        && request.resource.data.event_type in ["session_start", "session_end", "text_change_event"]
+        && request.resource.data.keys().hasOnly([
+          "timestamp",
+          "event_type",
+          "participant_id",
+          "platform",
+          "app_package"
+        ]);
+      allow read, update, delete: if false;
+    }
+  }
+}

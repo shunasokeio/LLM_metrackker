@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#1A56C4</color>
+    <color name="primary_dark">#0F3A8A</color>
+    <color name="warning">#B45309</color>
+    <color name="ok">#047857</color>
+    <color name="surface">#F7F8FA</color>
+    <color name="card">#FFFFFF</color>
+    <color name="muted">#4B5563</color>
+    <color name="type_end">#6B7280</color>
+    <color name="json_bg">#0F172A</color>
+    <color name="json_fg">#E2E8F0</color>
+    <color name="bar_track">#E5E7EB</color>
+</resources>

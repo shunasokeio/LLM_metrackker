@@ -1,0 +1,24 @@
+{
+  "name": "llm-timing-collector",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Native background collector for LLM interaction timing research",
+  "main": "src/main.js",
+  "engines": {
+    "node": ">=16"
+  },
+  "scripts": {
+    "start": "electron .",
+    "postinstall": "node scripts/rebuild-native.js",
+    "rebuild": "electron-rebuild -f -w uiohook-napi,active-win",
+    "test": "node test/run.js"
+  },
+  "dependencies": {
+    "active-win": "^8.2.1",
+    "uiohook-napi": "^1.5.4"
+  },
+  "devDependencies": {
+    "@electron/rebuild": "^3.7.2",
+    "electron": "^33.2.1"
+  }
+}

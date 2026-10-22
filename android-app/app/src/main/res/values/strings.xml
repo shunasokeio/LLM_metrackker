@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LLM Timing Collector</string>
+    <string name="accessibility_service_description">Research timing log for ChatGPT, Claude, and Gemini only.\n\nStores five fields per event: timestamp, event type (opened app / left app / typing timestamp), participant ID, platform=android, and app package name.\n\nDoes not store what you type, prompts, replies, screenshots, or other apps. Pause anytime with Start recording in the app.</string>
+
+    <string name="logging_active">Recording: on</string>
+    <string name="logging_not_enabled">Recording: off</string>
+    <string name="logging_service_lost">Recording: off (accessibility service is off — your Start logging preference is still saved; re-enable the service to resume)</string>
+    <string name="logging_toggle">Start recording (five fields only, never message text)</string>
+    <string name="what_app_does">This is a research instrument. When recording is on, it logs interaction TIMING in ChatGPT, Claude, and Gemini. It does not log the content of your messages.</string>
+
+    <string name="recorded_heading">Data disclosure</string>
+    <string name="collected_heading">Collected (only this)</string>
+    <string name="collected_body">Every stored event is exactly these five fields — nothing else:\n\n1. timestamp — when it happened (milliseconds)\n2. event_type — one of:\n     session_start (you opened ChatGPT / Claude / Gemini)\n     session_end (you left that app)\n     text_change_event (a typing timestamp: a text field changed; the characters are discarded)\n3. participant_id — the study ID you entered\n4. platform — always \"android\"\n5. app_package — which of those three apps was on screen\n\nYou can see every record below as JSON. That JSON is the data. If a field is not in that JSON, it is not collected.</string>
+    <string name="example_json_label">Example of one stored event</string>
+    <string name="example_json">{\n  \"timestamp\": 1700000000123,\n  \"event_type\": \"text_change_event\",\n  \"participant_id\": \"TEST01\",\n  \"platform\": \"android\",\n  \"app_package\": \"com.openai.chatgpt\"\n}</string>
+    <string name="never_heading">Never collected</string>
+    <string name="never_body">• The words you type, prompts, or model replies\n• Screenshots or a copy of the screen\n• Other apps (Messages, Chrome, banking, etc.)\n• Precise tap coordinates or view IDs\n• Anything while Start recording is off</string>
+    <string name="destination_heading">Where it goes</string>
+    <string name="destination_body">Saved on this phone first. If the lab Firebase project is configured, queued events upload as those same five fields. Nothing extra is added at upload.</string>
+
+    <string name="accessibility_on">Accessibility service: on</string>
+    <string name="accessibility_off">Accessibility service: off — recording cannot start</string>
+    <string name="battery_ok">Battery: unrestricted (good)</string>
+    <string name="battery_warn">Battery optimization still on — Samsung / Xiaomi / Huawei may stop recording silently</string>
+
+    <string name="log_heading">Your records (same JSON that is stored)</string>
+    <string name="log_summary">%1$d events on this phone · %2$d waiting to upload</string>
+    <string name="count_opened">Opened\n%1$d</string>
+    <string name="count_left">Left\n%1$d</string>
+    <string name="count_typing">Typing timestamps\n%1$d</string>
+    <string name="log_empty">Nothing recorded yet. Turn recording on, open ChatGPT, Claude, or Gemini, and type a few characters. Return here to see the stored JSON. Typed characters never appear.</string>
+    <string name="refresh_log">Refresh log</string>
+    <string name="session_open">%1$s  ·  %2$s – now  ·  %3$d typing timestamps</string>
+    <string name="session_closed">%1$s  ·  %2$s – %3$s  ·  %4$d typing timestamps  ·  %5$s</string>
+    <string name="json_hint">Each card is one stored event. If it is not in this JSON, it was not collected. Long-press to copy.</string>
+    <string name="copied_json">Copied stored JSON</string>
+    <string name="pending_events">Waiting to upload: %d</string>
+    <string name="pending_events_unknown">Waiting to upload: …</string>
+    <string name="upload_now">Upload queued events now</string>
+    <string name="upload_queued">Upload queued</string>
+
+    <string name="participant_heading">Participant ID</string>
+    <string name="participant_hint">Study ID (set once)</string>
+    <string name="save_participant">Save participant ID</string>
+    <string name="participant_required">Enter a participant ID before logging</string>
+    <string name="participant_saved">Participant ID saved and locked</string>
+    <string name="participant_locked">Locked after first save. Reinstall the app only if the lab needs to change this ID.</string>
+    <string name="participant_unlocked">Saved once, then locked so the ID cannot change by accident.</string>
+
+    <string name="setup_heading">Setup</string>
+    <string name="accessibility_heading">1. Enable the accessibility service</string>
+    <string name="accessibility_instructions">Android cannot grant this with a popup. Tap the button, then:\n\n1. Find Installed apps (or Downloaded apps) if you see a category list.\n2. Tap LLM Timing Collector.\n3. Turn the service On.\n4. Read the system warning (it should describe timing-only logging), then tap Allow.\n5. Return here. Status should read Accessibility service: on.\n\nRequired: only this one service. You do not need TalkBack or other accessibility tools. After installing an update, turn the service off and on again.</string>
+    <string name="open_accessibility_settings">Open Accessibility settings</string>
+    <string name="enable_accessibility_first">Turn on LLM Timing Collector in Accessibility settings first.</string>
+
+    <string name="battery_heading">2. Exclude from battery optimization</string>
+    <string name="battery_instructions">Many phones kill accessibility services to save battery. Tap the button and choose Allow / Don\'t optimize for this app.\n\nSamsung: also Settings → Battery → Background usage limits → Never sleeping apps → add this app.\nXiaomi/MIUI: Autostart on, and no restrictions in Battery saver.</string>
+    <string name="open_battery_settings">Allow unrestricted battery</string>
+
+    <string name="privacy_notice">Pause with Start recording off; you do not need to revoke the system permission. The live JSON log is the full dataset on this phone.</string>
+
+    <string name="consent_title_1">TEST experiment (not a real study)</string>
+    <string name="consent_body_1">This build is a wiring test of a future integrated study app.\n\nIt will collect:\n• LLM timing in ChatGPT / Claude / Gemini (five fields, never message text)\n• Phone usage from the cyberoception paper: screen on, unlock, screen duration, micro-use (&lt;5s), most-used app, LLM launches\n• SNS usage as session/open counts for Instagram, X, LINE, Facebook, TikTok, Snapchat, WhatsApp (no post content)\n• Heartbeat counting (Schandry-style). Ground truth is fingertip camera PPG (rear camera + flash). Images are not stored. If the pulse signal is too weak, the app falls back to a simulated 72 bpm count and labels the source.\n\nTypo/backspace from the paper is NOT collected here because it requires reading typed text.</string>
+    <string name="consent_title_2">What you will do</string>
+    <string name="consent_body_2">1. Grant Accessibility (LLM timing), Usage access (phone/SNS stats), and Camera (heartbeat PPG).\n2. Use the phone normally, including an LLM app if you can.\n3. When notified, cover the rear camera and flash with a fingertip, count heartbeats without feeling your pulse, then enter the number.\n4. On the hub, check the summaries for LLM, phone use, social apps, and heartbeat.\n\nReminders fire about every 15 minutes. Use “Send a heartbeat reminder now” to test immediately.</string>
+    <string name="consent_title_3">Participant ID and consent</string>
+    <string name="consent_body_3">Enter a test ID (default TEST01). Tapping Accept records consent_accepted locally. This is a fake protocol for engineering checks, not recruitment.</string>
+    <string name="consent_next">Next</string>
+    <string name="consent_accept">Accept and open hub</string>
+
+    <string name="hub_participant">Participant %1$s</string>
+    <string name="hub_recorded_heading">What is recorded</string>
+    <string name="hub_recorded_body">• LLM timing in ChatGPT, Claude, and Gemini: when you open or leave the app, and typing timestamps (not the words)\n• Phone use: screen on, unlock, time the screen is on, brief uses under 5 seconds, and most-used app name\n• SNS: how often Instagram, X, LINE, Facebook, TikTok, Snapchat, or WhatsApp is opened, and brief uses\n• Heartbeat counting: the number you enter, camera pulse-peak count, and the difference. Finger images are not stored.</string>
+    <string name="hub_never_heading">Never recorded</string>
+    <string name="hub_never_body">Message text, prompts, replies, screenshots, other apps’ content, posts, or anything while LLM recording is off.</string>
+    <string name="hub_setup_heading">Permissions</string>
+    <string name="hub_setup_status">Accessibility: %1$s\nUsage access: %2$s\nBattery: %3$s</string>
+    <string name="hub_on">on</string>
+    <string name="hub_off">off</string>
+    <string name="hub_battery_ok">unrestricted</string>
+    <string name="hub_battery_restricted">optimized (may pause recording)</string>
+    <string name="hub_llm_heading">LLM timing</string>
+    <string name="hub_llm_explainer">Only ChatGPT, Claude, and Gemini. Each event is a timestamp, event type (opened / left / typing timestamp), your participant ID, platform, and which of those three apps. Characters in the text field are discarded.</string>
+    <string name="hub_llm_empty">No sessions yet. Turn recording on, open ChatGPT, Claude, or Gemini, and type a little. Counts appear here — never the words.</string>
+    <string name="hub_llm_last_open">Latest: %1$s, started %2$s, still open · %3$d typing timestamps</string>
+    <string name="hub_llm_last_closed">Latest: %1$s at %2$s · %3$d typing timestamps · %4$s</string>
+    <string name="hub_phone_heading">Phone use</string>
+    <string name="hub_phone_explainer">Screen on and unlock update when you lock or unlock the phone, while this app is running. Brief uses are screen-on sessions under 5 seconds, plus app switches under 5 seconds (those need Usage access).</string>
+    <string name="hub_phone_summary">Screen turned on %1$d times\nUnlocked %2$d times\nScreen on for %3$s\nBrief uses (under 5s): %4$d\nMost-used app: %5$s</string>
+    <string name="hub_phone_top_unknown">not enough usage-access data yet</string>
+    <string name="hub_sns_heading">Social apps</string>
+    <string name="hub_sns_explainer">Opens and brief uses for Instagram, X, LINE, Facebook, TikTok, Snapchat, and WhatsApp. No posts or messages.</string>
+    <string name="hub_sns_summary">Opened %1$d times in the last 30 minutes\nBrief uses (under 5s): %2$d</string>
+    <string name="hub_sns_empty">No Instagram, X, LINE, Facebook, TikTok, Snapchat, or WhatsApp opens in the last 30 minutes.</string>
+    <string name="hub_heart_heading">Heartbeat counting</string>
+    <string name="hub_heart_explainer">Count your heartbeat without feeling your pulse. Cover the rear camera and flash. The app stores your count and the camera peak count, not video.</string>
+    <string name="hub_heart_empty">No trial yet. Run one when you have a minute.</string>
+    <string name="hub_heart_last_ppg">Last trial: you counted %1$d. Camera counted %2$d (%3$.0f%% difference).</string>
+    <string name="hub_heart_last_sim">Last trial: you counted %1$d. Camera signal was too weak, so a simulated count of %2$d was used (%3$.0f%% difference).</string>
+    <string name="hub_testing_heading">Test-build tools</string>
+    <string name="hub_usage_need_access">Usage access is off. Allow it above so screen, unlock, and app-open counts can be summarized.</string>
+    <string name="hub_usage_access">Open usage access settings</string>
+    <string name="hub_open_heartbeat">Run a heartbeat trial</string>
+    <string name="hub_reminders">Remind me about every 15 minutes</string>
+    <string name="hub_notify_now">Send a heartbeat reminder now</string>
+    <string name="hub_notify_sent">Reminder sent</string>
+    <string name="hub_seed_demo">Add sample summary data</string>
+    <string name="hub_demo_seeded">Sample heartbeat and phone rows added</string>
+
+    <string name="heartbeat_intro">TEST heartbeat counting. Cover the rear camera AND flash with a fingertip (gentle pressure). Do not feel your pulse with the other hand.\n\nCount silently for %1$d seconds. Ground truth is pulse peaks from the camera (PPG). If fewer than 8 peaks are found, the app falls back to simulated 72 bpm and labels the source.</string>
+    <string name="heartbeat_start">Start counting interval</string>
+    <string name="heartbeat_counting">Counting… keep the finger still, do not touch your pulse</string>
+    <string name="heartbeat_counting_secs">%1$d s — keep the finger still</string>
+    <string name="heartbeat_done">Interval over. Enter how many beats you counted.</string>
+    <string name="heartbeat_count_hint">Beats you counted</string>
+    <string name="heartbeat_submit">Submit count</string>
+    <string name="heartbeat_need_count">Enter a number</string>
+    <string name="heartbeat_result">n_real (simulated)=%1$d\nn_report=%2$d\ninteroceptive_error=|n_real−n_report|/n_real=%3$.3f</string>
+    <string name="heartbeat_result_ppg">n_real=%1$d\nn_report=%2$d\ninteroceptive_error=%3$.3f\nsource=%4$s\nppg_peaks_raw=%5$d</string>
+    <string name="ppg_status_wait">Starting camera… cover the lens and flash with your fingertip.</string>
+    <string name="ppg_status">luma=%1$d  %2$s  peaks=%3$d</string>
+    <string name="ppg_finger_ok">finger covering (good)</string>
+    <string name="ppg_finger_adjust">adjust cover: too bright or too dark</string>
+    <string name="ppg_camera_denied">Camera permission denied. PPG cannot run.</string>
+    <string name="ppg_camera_failed">Could not open the rear camera / torch.</string>
+</resources>

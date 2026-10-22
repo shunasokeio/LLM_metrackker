@@ -1,0 +1,17 @@
+{
+  "participant_id": "P000",
+  "http_port": 8765,
+  "poll_interval_ms": 1000,
+  "flush_interval_ms": 5000,
+  "tab_state_stale_ms": 15000,
+  "url_allowlist": [
+    "chatgpt.com",
+    "claude.ai",
+    "gemini.google.com"
+  ],
+  "allowed_browsers": ["firefox"],
+  "collect_clicks": true,
+  "collect_pointer_move": true,
+  "pointer_move_min_interval_ms": 500,
+  "log_dir": "./data"
+}

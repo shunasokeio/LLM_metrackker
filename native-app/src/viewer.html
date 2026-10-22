@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>LLM Timing Collector — Sessions</title>
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --panel: #fff;
+      --ink: #1a1d23;
+      --muted: #5c6370;
+      --line: #e5e7eb;
+      --keydown: #145086;
+      --click: #c45c26;
+      --move: #8a8a8a;
+      --burst: rgba(20, 80, 134, 0.12);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+    header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 20px 12px;
+      border-bottom: 1px solid var(--line);
+      background: var(--panel);
+    }
+    header h1 { font-size: 16px; margin: 0; }
+    header p { margin: 0; color: var(--muted); }
+    .layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      height: calc(100% - 57px);
+    }
+    aside {
+      border-right: 1px solid var(--line);
+      overflow: auto;
+      background: var(--panel);
+    }
+    .session {
+      display: block;
+      width: 100%;
+      text-align: left;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      background: transparent;
+      padding: 12px 14px;
+      cursor: pointer;
+    }
+    .session:hover, .session.active { background: #eef3f8; }
+    .session strong { display: block; font-size: 13px; }
+    .session span { color: var(--muted); font-size: 12px; }
+    .pill {
+      display: inline-block;
+      font-size: 10px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      background: #dce8f4;
+      color: var(--keydown);
+      border-radius: 999px;
+      padding: 1px 7px;
+      margin-left: 6px;
+    }
+    main { overflow: auto; padding: 18px 20px 28px; }
+    .empty { color: var(--muted); padding: 24px; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 10px;
+      margin: 0 0 16px;
+    }
+    .stat {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .stat b { display: block; font-size: 18px; }
+    .stat span { color: var(--muted); font-size: 11px; }
+    .legend { display: flex; gap: 14px; margin: 0 0 8px; color: var(--muted); font-size: 12px; }
+    .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
+    .track {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    svg { display: block; width: 100%; height: 92px; }
+    .note { margin-top: 14px; color: var(--muted); font-size: 12px; max-width: 62em; }
+    .bursts { margin: 14px 0 0; }
+    .bursts li { margin: 0 0 4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Session viewer</h1>
+      <p id="summary">Loading…</p>
+    </div>
+    <p>Timestamps only — no keys, clicks coordinates, or page text.</p>
+  </header>
+  <div class="layout">
+    <aside id="list"></aside>
+    <main id="detail"><p class="empty">Select a session.</p></main>
+  </div>
+  <script>
+    const COLORS = { keydown: '#145086', click: '#c45c26', pointer_move: '#8a8a8a' };
+    let snapshot = { sessions: [] };
+    let selectedId = null;
+
+    function fmtTime(ms) {
+      return new Date(ms).toLocaleString();
+    }
+    function fmtDur(ms) {
+      const s = ms / 1000;
+      if (s < 60) return s.toFixed(1) + 's';
+      const m = Math.floor(s / 60);
+      return m + 'm ' + Math.round(s % 60) + 's';
+    }
+
+    function renderList() {
+      const list = document.getElementById('list');
+      if (!snapshot.sessions.length) {
+        list.innerHTML = '<p class="empty">No sessions yet. Start logging in Firefox on an allowlisted site.</p>';
+        return;
+      }
+      list.innerHTML = snapshot.sessions.map((session) => {
+        const c = session.counts;
+        return `<button class="session ${session.id === selectedId ? 'active' : ''}" data-id="${session.id}">
+          <strong>Session ${session.id}${session.open ? '<span class="pill">live</span>' : ''}</strong>
+          <span>${fmtDur(session.duration_ms)} · ${session.os_browser}<br>
+          ${c.keydown} keys · ${c.click} clicks · ${c.pointer_move} moves</span>
+        </button>`;
+      }).join('');
+      list.querySelectorAll('.session').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedId = Number(btn.dataset.id);
+          renderList();
+          renderDetail();
+        });
+      });
+    }
+
+    function timelineSvg(session) {
+      const width = 900;
+      const height = 92;
+      const pad = 8;
+      const span = Math.max(session.duration_ms, 1);
+      const x = (t) => pad + ((t - session.session_start) / span) * (width - pad * 2);
+      const bursts = (session.bursts || []).map((burst) => {
+        const x1 = x(burst.start);
+        const x2 = Math.max(x(burst.end), x1 + 2);
+        return `<rect x="${x1}" y="18" width="${x2 - x1}" height="56" fill="rgba(20,80,134,0.12)" rx="2"></rect>`;
+      }).join('');
+      const marks = session.events.map((event) => {
+        const color = COLORS[event.event_type] || '#333';
+        const y = event.event_type === 'keydown' ? 32 : event.event_type === 'click' ? 48 : 64;
+        const h = event.event_type === 'pointer_move' ? 10 : 18;
+        return `<rect x="${x(event.timestamp)}" y="${y}" width="2" height="${h}" fill="${color}"></rect>`;
+      }).join('');
+      return `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">
+        <line x1="${pad}" x2="${width - pad}" y1="74" y2="74" stroke="#e5e7eb"></line>
+        ${bursts}${marks}
+        <text x="${pad}" y="14" fill="#5c6370" font-size="11">0s</text>
+        <text x="${width - pad}" y="14" fill="#5c6370" font-size="11" text-anchor="end">${fmtDur(session.duration_ms)}</text>
+      </svg>`;
+    }
+
+    function renderDetail() {
+      const session = snapshot.sessions.find((s) => s.id === selectedId);
+      const main = document.getElementById('detail');
+      if (!session) {
+        main.innerHTML = '<p class="empty">Select a session.</p>';
+        return;
+      }
+      const c = session.counts;
+      const burstList = (session.burst_lengths || []).map((n, i) =>
+        `<li>Burst ${i + 1}: ${n} keydowns</li>`).join('') || '<li>No keydown bursts</li>';
+      main.innerHTML = `
+        <div class="stats">
+          <div class="stat"><b>${fmtDur(session.duration_ms)}</b><span>Duration${session.open ? ' (open)' : ''}</span></div>
+          <div class="stat"><b>${c.keydown}</b><span>Keydowns</span></div>
+          <div class="stat"><b>${c.click}</b><span>Clicks</span></div>
+          <div class="stat"><b>${c.pointer_move}</b><span>Pointer activity</span></div>
+          <div class="stat"><b>${session.burst_count}</b><span>Keydown bursts</span></div>
+        </div>
+        <p class="legend">
+          <span><i class="swatch" style="background:var(--keydown)"></i>keydown</span>
+          <span><i class="swatch" style="background:var(--click)"></i>click</span>
+          <span><i class="swatch" style="background:var(--move)"></i>pointer_move (throttled)</span>
+          <span><i class="swatch" style="background:var(--burst)"></i>burst band</span>
+        </p>
+        <div class="track">${timelineSvg(session)}</div>
+        <ul class="bursts">${burstList}</ul>
+        <p class="note">${fmtTime(session.session_start)} → ${fmtTime(session.session_end)} · ${session.participant_id} · ${session.os_browser}.
+        Marks are times only. Blue bands group keydowns less than 2s apart (prompt-length proxy). Pointer marks are activity, not cursor path.</p>
+      `;
+    }
+
+    async function load() {
+      const res = await fetch('/sessions', { cache: 'no-store' });
+      snapshot = await res.json();
+      document.getElementById('summary').textContent =
+        `${snapshot.session_count} session(s) · ${snapshot.event_count} events`;
+      if (selectedId == null && snapshot.sessions.length) {
+        selectedId = snapshot.sessions[snapshot.sessions.length - 1].id;
+      }
+      renderList();
+      renderDetail();
+    }
+
+    load();
+    setInterval(load, 2000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "llm-metrackker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Privacy-preserving LLM interaction timing collector (Electron + browser extension)",
+  "engines": {
+    "node": ">=16"
+  },
+  "scripts": {
+    "setup": "npm install --prefix native-app && node extension/prepare.js",
+    "start": "npm start --prefix native-app",
+    "test": "npm test --prefix native-app",
+    "analyze": "node analysis/derive.js",
+    "analyze:android": "node analysis/derive-android.js",
+    "prepare:extension": "node extension/prepare.js"
+  }
+}
