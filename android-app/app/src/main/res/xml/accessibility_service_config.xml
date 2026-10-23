@@ -4,17 +4,23 @@
   TYPE_WINDOW_STATE_CHANGED for Home/Settings/other apps, so session_end
   cannot fire when a target app is backgrounded.
 
-  Target packages (also in Allowlist.kt):
+  Target packages (also in Allowlist.kt / SocialAllowlist.kt):
     com.openai.chatgpt
     com.anthropic.claude
     com.google.android.apps.bard
+    plus listed social apps for tap/scroll/copy/paste timing only
 
   onAccessibilityEvent reads event.packageName first and returns immediately
-  for anything else. It never reads text/CharSequence fields.
+  for anything else. It never reads text/CharSequence fields, clipboard text,
+  coordinates, or scroll offsets.
   canRetrieveWindowContent is false so the view tree is not available.
+  canRequestFilterKeyEvents is false so other key codes are never delivered.
+  Backspace is inferred from integer removedCount/addedCount only.
+  Paste is inferred from a clipboard-changed callback plus addedCount; clip
+  contents are never read.
 -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:accessibilityEventTypes="typeWindowStateChanged|typeViewTextChanged|typeViewTextSelectionChanged"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeViewTextChanged|typeViewTextSelectionChanged|typeViewClicked|typeViewLongClicked|typeViewScrolled"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:notificationTimeout="0"
     android:accessibilityFlags="flagDefault|flagIncludeNotImportantViews"

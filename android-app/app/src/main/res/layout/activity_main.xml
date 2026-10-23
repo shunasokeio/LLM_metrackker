@@ -187,6 +187,18 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
+        <TextView
+            android:id="@+id/labelCountDeletes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:background="@color/card"
+            android:gravity="center"
+            android:padding="12dp"
+            android:text="@string/count_deletes"
+            android:textColor="@color/type_delete"
+            android:textStyle="bold" />
+
         <LinearLayout
             android:id="@+id/barMix"
             android:layout_width="match_parent"
@@ -213,6 +225,12 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:background="@color/primary" />
+
+            <View
+                android:id="@+id/barDeletes"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:background="@color/type_delete" />
         </LinearLayout>
 
         <TextView

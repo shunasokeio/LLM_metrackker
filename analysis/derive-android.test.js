@@ -13,7 +13,41 @@ describe('android derived timing features', () => {
     ]);
     assert.equal(sessions.length, 1);
     assert.deepEqual(sessions[0].text_change_events, [11]);
+    assert.deepEqual(sessions[0].text_delete_events, []);
     assert.equal(sessions[0].session_end - sessions[0].session_start, 10);
+  });
+
+  it('counts backspace events separately from typing timestamps', () => {
+    const result = deriveFromEvents([
+      { event_type: 'session_start', timestamp: 0, participant_id: 'P1', platform: 'android', app_package: 'com.openai.chatgpt' },
+      { event_type: 'text_change_event', timestamp: 100, participant_id: 'P1', platform: 'android', app_package: 'com.openai.chatgpt' },
+      { event_type: 'text_delete_event', timestamp: 150, participant_id: 'P1', platform: 'android', app_package: 'com.openai.chatgpt' },
+      { event_type: 'text_change_event', timestamp: 200, participant_id: 'P1', platform: 'android', app_package: 'com.openai.chatgpt' },
+      { event_type: 'session_end', timestamp: 1000, participant_id: 'P1', platform: 'android', app_package: 'com.openai.chatgpt' }
+    ]);
+    const gpt = result.sessions[0];
+    assert.equal(gpt.text_change_count, 2);
+    assert.equal(gpt.text_delete_count, 1);
+    assert.equal(gpt.burst_count, 1);
+    assert.equal(result.by_app_package['com.openai.chatgpt'].total_text_deletes, 1);
+  });
+
+  it('measures reply wait from last scroll after send tap', () => {
+    const result = deriveFromEvents([
+      { event_type: 'session_start', timestamp: 0, participant_id: 'P1', platform: 'android', app_package: 'com.openai.chatgpt' },
+      { event_type: 'text_change_event', timestamp: 100, participant_id: 'P1', platform: 'android', app_package: 'com.openai.chatgpt' },
+      { event_type: 'text_change_event', timestamp: 200, participant_id: 'P1', platform: 'android', app_package: 'com.openai.chatgpt' },
+      { event_type: 'tap_event', timestamp: 800, participant_id: 'P1', platform: 'android', app_package: 'com.openai.chatgpt' },
+      { event_type: 'scroll_event', timestamp: 1500, participant_id: 'P1', platform: 'android', app_package: 'com.openai.chatgpt' },
+      { event_type: 'text_change_event', timestamp: 4000, participant_id: 'P1', platform: 'android', app_package: 'com.openai.chatgpt' },
+      { event_type: 'session_end', timestamp: 5000, participant_id: 'P1', platform: 'android', app_package: 'com.openai.chatgpt' }
+    ]);
+    const gpt = result.sessions[0];
+    assert.equal(gpt.tap_count, 1);
+    assert.equal(gpt.scroll_count, 1);
+    assert.equal(gpt.user_response_latency_ms[0], 2500);
+    assert.equal(gpt.user_response_latency_ms_median, 2500);
+    assert.ok(gpt.limitations.some((line) => line.includes('not model API latency')));
   });
 
   it('starts a new burst after a gap of 2s', () => {

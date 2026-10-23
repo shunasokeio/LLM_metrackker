@@ -20,6 +20,17 @@ describe('android privacy constraints', () => {
     assert.equal(/toString\(\s*event/.test(src), false);
     assert.ok(src.includes('Only the event time is used'));
     assert.ok(src.includes('event.eventTime'));
+    assert.ok(src.includes('removedCount'));
+    assert.ok(src.includes('addedCount'));
+    assert.equal(/onKeyEvent/.test(src), false);
+    assert.equal(/KeyEvent/.test(src), false);
+    assert.equal(/KEYCODE_/.test(src), false);
+    assert.equal(/getPrimaryClip/.test(src), false);
+    assert.equal(/coerceToText/.test(src), false);
+    assert.equal(/getSource/.test(src), false);
+    assert.equal(/contentDescription/.test(src), false);
+    assert.equal(/scrollX/.test(src), false);
+    assert.equal(/scrollY/.test(src), false);
   });
 
   it('filters package allowlist before closing sessions on other apps', () => {
@@ -44,6 +55,7 @@ describe('android privacy constraints', () => {
     it('does not request window content in the accessibility metadata', () => {
         const xml = read('app/src/main/res/xml/accessibility_service_config.xml');
         assert.ok(xml.includes('android:canRetrieveWindowContent="false"'));
+        assert.ok(xml.includes('android:canRequestFilterKeyEvents="false"'));
         assert.ok(xml.includes('com.openai.chatgpt'));
         assert.ok(xml.includes('com.anthropic.claude'));
         assert.ok(xml.includes('com.google.android.apps.bard'));

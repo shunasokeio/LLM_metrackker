@@ -15,7 +15,7 @@ Firestore documents at `participants/{participant_id}/events/{auto_id}`:
 | Field | Value |
 |---|---|
 | `timestamp` | Wall-clock ms (from `AccessibilityEvent.getEventTime()`, converted from uptime) |
-| `event_type` | `session_start`, `session_end`, or `text_change_event` |
+| `event_type` | `session_start`, `session_end`, `text_change_event`, `text_delete_event`, `clipboard_copy`, `clipboard_paste`, `tap_event`, or `scroll_event` |
 | `participant_id` | Study ID entered once in the app |
 | `platform` | always `"android"` |
 | `app_package` | Allowlisted package that was in the foreground |
@@ -35,11 +35,14 @@ Events are written first to a local Room queue, then uploaded in batches every 1
 ## What is never collected
 
 - Typed characters, prompts, completions, or any `CharSequence` from accessibility events (`getText()`, `getBeforeText()`, or event stringification)
+- Which key was pressed (keycode, character). Key filtering is off (`canRequestFilterKeyEvents=false`), so other keys are never delivered. Backspace is inferred only from integer `removedCount` / `addedCount` on `TYPE_VIEW_TEXT_CHANGED` (removed > 0 and added == 0) and stored as `text_delete_event`
+- Clipboard contents (`getPrimaryClip` is never called). Copy is a clipboard-changed callback while a study app is in front; paste is that callback plus `addedCount > 0` within 20s
+- Tap coordinates, view IDs, content descriptions, or scroll offsets. `tap_event` / `scroll_event` are timestamps only
 - Screenshots, view hierarchy, view IDs, window titles
 - Accessibility events from any app outside the package allowlist (the handler reads `packageName` first and returns; non-allowlisted window-state is used only to emit `session_end`. Typed-text fields are never read. Service metadata sets `canRetrieveWindowContent=false`. `packageNames` is omitted so the OS still delivers the window-state event when the user leaves a target app; without that, `session_end` would not fire until screen-off.)
 - Anything while the in-app **Start logging** toggle is off, even if the OS accessibility permission remains granted
 
-`TYPE_VIEW_TEXT_CHANGED` includes text by default. The handler reads **only** `event.getEventTime()`. A source comment on that line exists specifically to stop a future edit from storing content.
+`TYPE_VIEW_TEXT_CHANGED` includes text by default. The handler reads **only** `event.getEventTime()` plus integer `removedCount`/`addedCount`. A source comment on that line exists specifically to stop a future edit from storing content.
 
 ---
 
@@ -150,10 +153,14 @@ Input may be a JSON array, NDJSON, or a directory of those files.
 
 | Feature | Definition | Caveat |
 |---|---|---|
-| Session duration | `session_end - session_start` per `app_package` | Includes idle time in the foregrounded app |
+| Session duration | `session_end - session_start` per `app_package` (also UsageStats foreground time for SNS/phone) | Includes idle time in the foregrounded app |
 | Prompt frequency proxy | bursts/min (gap under 2s = same burst) | `text_change_event` is not 1:1 with keystrokes; some editors batch events |
-| Prompt length proxy | text-change-event count within a burst | Not character count; ignores backspaces/edits |
-| Inter-message interval | end of burst *i* → start of burst *i+1* | **Not** response latency — mixes model time, reading, and typing |
+| Prompt length proxy | text-change-event count within a burst | Not character count; backspaces are `text_delete_event`, not subtracted from burst length |
+| Typo proxy | `text_delete_event` count (backspace/delete) | Not Levenshtein; autocorrect replacements are not counted |
+| Copy / paste | `clipboard_copy` / `clipboard_paste` | Clip text is never read; paste needs a clipboard-changed callback in the last 20s |
+| User response latency | last scroll after a send tap (or the tap) → next typing burst | **Not** model API latency; send is inferred from a tap after typing |
+| Inter-message interval | end of burst *i* → start of burst *i+1* | Mixes model time, reading, and typing; prefer the latency proxy above |
+| SNS taps / scrolls | `tap` / `scroll` in the local study log | Counts only; no coordinates or feed content |
 
 ---
 

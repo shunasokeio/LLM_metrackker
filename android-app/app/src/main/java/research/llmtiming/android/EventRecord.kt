@@ -31,6 +31,20 @@ data class EventRecord(
         const val SESSION_START = "session_start"
         const val SESSION_END = "session_end"
         const val TEXT_CHANGE = "text_change_event"
-        val ALLOWED_TYPES = setOf(SESSION_START, SESSION_END, TEXT_CHANGE)
+        const val TEXT_DELETE = "text_delete_event"
+        const val CLIPBOARD_COPY = "clipboard_copy"
+        const val CLIPBOARD_PASTE = "clipboard_paste"
+        const val TAP = "tap_event"
+        const val SCROLL = "scroll_event"
+        val ALLOWED_TYPES = setOf(
+            SESSION_START,
+            SESSION_END,
+            TEXT_CHANGE,
+            TEXT_DELETE,
+            CLIPBOARD_COPY,
+            CLIPBOARD_PASTE,
+            TAP,
+            SCROLL
+        )
     }
 }

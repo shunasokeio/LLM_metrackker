@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import androidx.core.content.ContextCompat
+import research.llmtiming.android.CollectFlags
+import research.llmtiming.android.CollectItem
 
 class PhoneUsageReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -13,6 +15,11 @@ class PhoneUsageReceiver : BroadcastReceiver() {
             Intent.ACTION_SCREEN_OFF -> PhoneUsageLive.SCREEN_OFF
             Intent.ACTION_USER_PRESENT -> PhoneUsageLive.UNLOCK
             else -> return
+        }
+        if (!CollectFlags.active(context, CollectItem.PHONE_SCREEN) &&
+            !CollectFlags.active(context, CollectItem.PHONE_MICRO)
+        ) {
+            return
         }
         if (!PhoneUsageLive.record(type)) return
         StudyLog.record(context, module = "phone", eventType = type, note = "broadcast")

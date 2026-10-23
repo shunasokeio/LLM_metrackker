@@ -4,6 +4,8 @@ import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import research.llmtiming.android.Allowlist
+import research.llmtiming.android.CollectFlags
+import research.llmtiming.android.CollectItem
 import research.llmtiming.android.Prefs
 
 /**
@@ -43,24 +45,42 @@ object UsageRecorder {
             if (pkg == app.packageName) continue
             when {
                 UsageEventKind.isScreenOn(event.eventType) -> {
-                    StudyLog.record(app, "phone", "screen_on", timestamp = event.timeStamp, note = "usage_stats")
+                    if (CollectFlags.active(app, CollectItem.PHONE_SCREEN) ||
+                        CollectFlags.active(app, CollectItem.PHONE_MICRO)
+                    ) {
+                        StudyLog.record(app, "phone", "screen_on", timestamp = event.timeStamp, note = "usage_stats")
+                    }
                 }
                 UsageEventKind.isScreenOff(event.eventType) -> {
-                    StudyLog.record(app, "phone", "screen_off", timestamp = event.timeStamp, note = "usage_stats")
+                    if (CollectFlags.active(app, CollectItem.PHONE_SCREEN) ||
+                        CollectFlags.active(app, CollectItem.PHONE_MICRO)
+                    ) {
+                        StudyLog.record(app, "phone", "screen_off", timestamp = event.timeStamp, note = "usage_stats")
+                    }
                 }
                 UsageEventKind.isUnlock(event.eventType) -> {
-                    StudyLog.record(app, "phone", "unlock", timestamp = event.timeStamp, note = "usage_stats")
+                    if (CollectFlags.active(app, CollectItem.PHONE_SCREEN)) {
+                        StudyLog.record(app, "phone", "unlock", timestamp = event.timeStamp, note = "usage_stats")
+                    }
                 }
                 UsageEventKind.isResume(event.eventType) -> {
                     if (pkg.isBlank() || isNoisePackage(pkg)) continue
                     resumeAt[pkg] = event.timeStamp
                     when {
                         Allowlist.contains(pkg) ->
-                            StudyLog.record(app, "phone", "llm_launch", packageName = pkg, timestamp = event.timeStamp)
+                            if (CollectFlags.active(app, CollectItem.AI_SESSION)) {
+                                StudyLog.record(app, "phone", "llm_launch", packageName = pkg, timestamp = event.timeStamp)
+                            }
                         ExperimentConfig.snsPackages.contains(pkg) ->
-                            StudyLog.record(app, "sns", "session_start", packageName = pkg, timestamp = event.timeStamp)
+                            if (CollectFlags.active(app, CollectItem.SNS_SESSION)) {
+                                StudyLog.record(app, "sns", "session_start", packageName = pkg, timestamp = event.timeStamp)
+                            }
                         else ->
-                            StudyLog.record(app, "phone", "app_open", packageName = pkg, timestamp = event.timeStamp)
+                            if (CollectFlags.active(app, CollectItem.PHONE_MICRO) ||
+                                CollectFlags.active(app, CollectItem.PHONE_TOP_APP)
+                            ) {
+                                StudyLog.record(app, "phone", "app_open", packageName = pkg, timestamp = event.timeStamp)
+                            }
                     }
                 }
                 UsageEventKind.isPause(event.eventType) -> {
@@ -72,6 +92,13 @@ object UsageRecorder {
                         Allowlist.contains(pkg) -> "phone" to "llm_close"
                         else -> "phone" to "app_close"
                     }
+                    val allowed = when (type.first) {
+                        "sns" -> CollectFlags.active(app, CollectItem.SNS_SESSION)
+                        else -> CollectFlags.active(app, CollectItem.AI_SESSION) ||
+                            CollectFlags.active(app, CollectItem.PHONE_MICRO) ||
+                            CollectFlags.active(app, CollectItem.PHONE_TOP_APP)
+                    }
+                    if (!allowed) continue
                     StudyLog.record(
                         app,
                         type.first,

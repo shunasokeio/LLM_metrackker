@@ -37,7 +37,7 @@ Temporary add-ons unload when Firefox quits; reload after restart.
 
 Logs: `native-app/data/events-YYYY-MM-DD.ndjson` (flush every 5s; session edges flush immediately).
 
-**Android (sideload APK, Firebase):** see [`android-app/README.md`](android-app/README.md). Same IRB constraint (timing only, never content). Events are `{timestamp, event_type, participant_id, platform: "android", app_package}` with `text_change_event` instead of `keydown`. Analyze with `node analysis/derive-android.js`.
+**Android (sideload APK, Firebase):** see [`android-app/README.md`](android-app/README.md). Same IRB constraint (timing only, never content). Events are `{timestamp, event_type, participant_id, platform: "android", app_package}` with `text_change_event` instead of `keydown`, plus `text_delete_event`, `clipboard_copy`/`clipboard_paste`, and `tap_event`/`scroll_event`. Analyze with `node analysis/derive-android.js`.
 
 ## What is never collected
 

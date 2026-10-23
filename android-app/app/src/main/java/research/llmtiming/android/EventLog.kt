@@ -16,9 +16,16 @@ object EventLog {
     data class Counts(
         val sessionStart: Int,
         val sessionEnd: Int,
-        val textChange: Int
+        val textChange: Int,
+        val textDelete: Int = 0,
+        val clipboardCopy: Int = 0,
+        val clipboardPaste: Int = 0,
+        val tap: Int = 0,
+        val scroll: Int = 0
     ) {
-        val total: Int get() = sessionStart + sessionEnd + textChange
+        val total: Int
+            get() = sessionStart + sessionEnd + textChange + textDelete +
+                clipboardCopy + clipboardPaste + tap + scroll
     }
 
     data class SessionBlock(
@@ -28,6 +35,7 @@ object EventLog {
         val events: List<TimingEvent>
     ) {
         val typingCount: Int get() = events.count { it.eventType == EventRecord.TEXT_CHANGE }
+        val deleteCount: Int get() = events.count { it.eventType == EventRecord.TEXT_DELETE }
         val durationMs: Long?
             get() {
                 val start = startMs ?: return null
@@ -52,14 +60,24 @@ object EventLog {
         var start = 0
         var end = 0
         var typing = 0
+        var deletes = 0
+        var copies = 0
+        var pastes = 0
+        var taps = 0
+        var scrolls = 0
         for (event in events) {
             when (event.eventType) {
                 EventRecord.SESSION_START -> start += 1
                 EventRecord.SESSION_END -> end += 1
                 EventRecord.TEXT_CHANGE -> typing += 1
+                EventRecord.TEXT_DELETE -> deletes += 1
+                EventRecord.CLIPBOARD_COPY -> copies += 1
+                EventRecord.CLIPBOARD_PASTE -> pastes += 1
+                EventRecord.TAP -> taps += 1
+                EventRecord.SCROLL -> scrolls += 1
             }
         }
-        return Counts(start, end, typing)
+        return Counts(start, end, typing, deletes, copies, pastes, taps, scrolls)
     }
 
     fun sessionsNewestFirst(events: List<TimingEvent>): List<SessionBlock> {
@@ -112,6 +130,20 @@ object EventLog {
         }
         if (open != null) flush(null)
         return blocks.asReversed()
+    }
+
+    fun meanBurstLength(timestamps: List<Long>, gapMs: Long = 2_000L): Double? {
+        val sorted = timestamps.sorted()
+        if (sorted.isEmpty()) return null
+        val lengths = mutableListOf(1)
+        for (i in 1 until sorted.size) {
+            if (sorted[i] - sorted[i - 1] < gapMs) {
+                lengths[lengths.lastIndex] = lengths.last() + 1
+            } else {
+                lengths += 1
+            }
+        }
+        return lengths.sum().toDouble() / lengths.size
     }
 
     fun formatDuration(durationMs: Long): String {

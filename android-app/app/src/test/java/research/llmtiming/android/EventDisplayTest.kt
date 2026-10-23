@@ -15,6 +15,11 @@ class EventDisplayTest {
             assertFalse(detail.contains("character you typed", ignoreCase = true))
         }
         assertEquals("Typing timestamp", EventDisplay.eventTitle(EventRecord.TEXT_CHANGE))
+        assertEquals("Delete / backspace", EventDisplay.eventTitle(EventRecord.TEXT_DELETE))
+        assertEquals("Copy", EventDisplay.eventTitle(EventRecord.CLIPBOARD_COPY))
+        assertEquals("Paste", EventDisplay.eventTitle(EventRecord.CLIPBOARD_PASTE))
+        assertEquals("Tap", EventDisplay.eventTitle(EventRecord.TAP))
+        assertEquals("Scroll", EventDisplay.eventTitle(EventRecord.SCROLL))
         assertEquals("ChatGPT", Allowlist.displayName(Allowlist.CHATGPT))
         assertEquals("Claude", Allowlist.displayName(Allowlist.CLAUDE))
         assertEquals("Gemini", Allowlist.displayName(Allowlist.GEMINI))
@@ -53,15 +58,18 @@ class EventDisplayTest {
         assertEquals(1, counts.sessionStart)
         assertEquals(1, counts.sessionEnd)
         assertEquals(2, counts.textChange)
+        assertEquals(0, counts.textDelete)
         val sessions = EventLog.sessionsNewestFirst(
             listOf(
                 EventLog.TimingEvent(0, EventRecord.SESSION_START, "P", "android", Allowlist.CHATGPT),
                 EventLog.TimingEvent(1, EventRecord.TEXT_CHANGE, "P", "android", Allowlist.CHATGPT),
+                EventLog.TimingEvent(2, EventRecord.TEXT_DELETE, "P", "android", Allowlist.CHATGPT),
                 EventLog.TimingEvent(10, EventRecord.SESSION_END, "P", "android", Allowlist.CHATGPT)
             )
         )
         assertEquals(1, sessions.size)
         assertEquals(1, sessions[0].typingCount)
+        assertEquals(1, sessions[0].deleteCount)
         assertEquals(10L, sessions[0].durationMs)
     }
 }

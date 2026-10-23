@@ -1,15 +1,10 @@
 package research.llmtiming.android.study
 
-import android.Manifest
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.view.View
-import android.widget.LinearLayout
 import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
@@ -18,37 +13,29 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import research.llmtiming.android.CollectFlags
+import research.llmtiming.android.CollectItem
 import research.llmtiming.android.DeviceStatus
-import research.llmtiming.android.EventDisplay
 import research.llmtiming.android.EventLog
 import research.llmtiming.android.EventRecord
+import research.llmtiming.android.LatencyMath
 import research.llmtiming.android.Prefs
 import research.llmtiming.android.R
 import research.llmtiming.android.TimingAccessibilityService
 import research.llmtiming.android.TimingApp
 import research.llmtiming.android.databinding.ActivityHubBinding
+import research.llmtiming.android.databinding.ItemCollectRowBinding
 import research.llmtiming.android.local.EventEntity
 import research.llmtiming.android.sync.UploadScheduler
 
 class HubActivity : AppCompatActivity() {
     private lateinit var binding: ActivityHubBinding
 
-    private val notificationPermission = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityHubBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        if (Build.VERSION.SDK_INT >= 33) {
-            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-        HeartbeatNotifications.schedule(this)
         binding.labelStudyTitle.text = ExperimentConfig.STUDY_TITLE
-        binding.buttonHeartbeat.setOnClickListener {
-            startActivity(Intent(this, HeartbeatActivity::class.java))
-        }
         binding.buttonUsageAccess.setOnClickListener {
             startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
         }
@@ -56,21 +43,16 @@ class HubActivity : AppCompatActivity() {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
         binding.buttonBattery.setOnClickListener { requestBatteryExclusion() }
-        binding.buttonNotifyNow.setOnClickListener {
-            HeartbeatNotifications.notify(this)
-            Toast.makeText(this, R.string.hub_notify_sent, Toast.LENGTH_SHORT).show()
-        }
         binding.buttonSeedDemo.setOnClickListener { seedDemo() }
+        binding.buttonMaia.setOnClickListener {
+            startActivity(Intent(this, Maia2Activity::class.java))
+        }
         binding.buttonUploadNow.setOnClickListener {
             UploadScheduler.enqueueNow(this)
             Toast.makeText(this, R.string.upload_queued, Toast.LENGTH_SHORT).show()
         }
-        binding.switchReminders.isChecked = Prefs.remindersEnabled(this)
-        binding.switchReminders.setOnCheckedChangeListener { _, checked ->
-            Prefs.setRemindersEnabled(this, checked)
-            if (checked) HeartbeatNotifications.schedule(this)
-        }
         binding.switchLogging.setOnCheckedChangeListener { _, checked -> onLoggingToggled(checked) }
+        bindCollectRows()
         PhoneUsageReceiver.register(this)
         lifecycleScope.launch {
             while (isActive) {
@@ -102,6 +84,56 @@ class HubActivity : AppCompatActivity() {
         refresh()
     }
 
+    private fun bindCollectRows() {
+        val rows = collectRows()
+        for ((row, item) in rows) {
+            row.labelCollectTitle.setText(item.titleRes)
+            row.labelCollectDetail.setText(item.detailRes)
+            row.switchCollect.isChecked = Prefs.isCollectEnabled(this, item)
+            row.switchCollect.setOnCheckedChangeListener { _, checked ->
+                onCollectToggled(item, checked, row)
+            }
+        }
+    }
+
+    private fun collectRows(): List<Pair<ItemCollectRowBinding, CollectItem>> = listOf(
+        binding.rowPhoneScreen to CollectItem.PHONE_SCREEN,
+        binding.rowPhoneMicro to CollectItem.PHONE_MICRO,
+        binding.rowPhoneTopApp to CollectItem.PHONE_TOP_APP,
+        binding.rowPhoneTypo to CollectItem.PHONE_TYPO,
+        binding.rowPhoneCopy to CollectItem.PHONE_COPY_PASTE,
+        binding.rowAiSession to CollectItem.AI_SESSION,
+        binding.rowAiFreq to CollectItem.AI_PROMPT_FREQ,
+        binding.rowAiLength to CollectItem.AI_PROMPT_LEN,
+        binding.rowAiLatency to CollectItem.AI_LATENCY,
+        binding.rowSnsSession to CollectItem.SNS_SESSION,
+        binding.rowSnsTaps to CollectItem.SNS_TAPS,
+        binding.rowSnsScrolls to CollectItem.SNS_SCROLLS
+    )
+
+    private fun onCollectToggled(item: CollectItem, checked: Boolean, row: ItemCollectRowBinding) {
+        if (checked) {
+            if (item.needsAccessibility && !DeviceStatus.isAccessibilityEnabled(this)) {
+                row.switchCollect.isChecked = false
+                Toast.makeText(this, R.string.enable_accessibility_first, Toast.LENGTH_LONG).show()
+                return
+            }
+            if (item.needsUsageAccess && !UsageSampler.hasUsageAccess(this)) {
+                Toast.makeText(this, R.string.hub_usage_need_access, Toast.LENGTH_LONG).show()
+            }
+        }
+        Prefs.setCollectEnabled(this, item, checked)
+        refresh()
+    }
+
+    private fun setCollectValue(row: ItemCollectRowBinding, item: CollectItem, value: String) {
+        row.labelCollectValue.text = when {
+            !Prefs.isLoggingEnabled(this) -> getString(R.string.collect_paused)
+            !Prefs.isCollectEnabled(this, item) -> getString(R.string.collect_off)
+            else -> value
+        }
+    }
+
     private fun refresh() {
         lifecycleScope.launch {
             val db = (application as TimingApp).database
@@ -112,6 +144,13 @@ class HubActivity : AppCompatActivity() {
             val pid = Prefs.participantId(this@HubActivity).ifBlank { "—" }
 
             binding.labelParticipant.text = getString(R.string.hub_participant, pid)
+            val maiaDone = Prefs.hasMaiaCompleted(this@HubActivity)
+            binding.buttonMaia.text = getString(if (maiaDone) R.string.maia_retake else R.string.maia_take)
+            binding.labelMaiaStatus.text = if (maiaDone) {
+                getString(R.string.maia_hub_done)
+            } else {
+                getString(R.string.maia_hub_todo)
+            }
             binding.labelSetupStatus.text = getString(
                 R.string.hub_setup_status,
                 if (a11y) getString(R.string.hub_on) else getString(R.string.hub_off),
@@ -134,39 +173,29 @@ class HubActivity : AppCompatActivity() {
             binding.switchLogging.isChecked = Prefs.isLoggingEnabled(this@HubActivity)
             binding.switchLogging.setOnCheckedChangeListener { _, checked -> onLoggingToggled(checked) }
 
-            val opened = db.eventDao().countType(EventRecord.SESSION_START)
-            val left = db.eventDao().countType(EventRecord.SESSION_END)
-            val typing = db.eventDao().countType(EventRecord.TEXT_CHANGE)
-            val pending = db.eventDao().pendingCount()
-            val counts = EventLog.Counts(opened, left, typing)
-            binding.labelCountOpened.text = getString(R.string.count_opened, opened)
-            binding.labelCountLeft.text = getString(R.string.count_left, left)
-            binding.labelCountTyping.text = getString(R.string.count_typing, typing)
-            updateMixBar(counts)
-            binding.labelLlmUpload.text = getString(R.string.log_summary, counts.total, pending)
-
-            val recent = db.eventDao().recent(80).map { it.toTimingEvent() }
-            val lastSession = EventLog.sessionsNewestFirst(recent).firstOrNull()
-            binding.labelLlmLast.text = if (lastSession == null) {
-                getString(R.string.hub_llm_empty)
-            } else {
-                val app = AppLabels.of(lastSession.appPackage)
-                val start = lastSession.startMs?.let { EventDisplay.formatTime(it) } ?: "—"
-                if (lastSession.endMs != null) {
-                    getString(
-                        R.string.hub_llm_last_closed,
-                        app,
-                        start,
-                        lastSession.typingCount,
-                        EventLog.formatDuration(lastSession.durationMs ?: 0)
-                    )
-                } else {
-                    getString(R.string.hub_llm_last_open, app, start, lastSession.typingCount)
-                }
-            }
-
             val now = System.currentTimeMillis()
             val since = now - 30 * 60_000L
+            val windowCap = now - since
+            val windowEvents = db.eventDao().since(since).map { it.toTimingEvent() }
+            fun windowCount(type: String) = windowEvents.count { it.eventType == type }
+            val typing = windowCount(EventRecord.TEXT_CHANGE)
+            val deletes = windowCount(EventRecord.TEXT_DELETE)
+            val copies = windowCount(EventRecord.CLIPBOARD_COPY)
+            val pastes = windowCount(EventRecord.CLIPBOARD_PASTE)
+            binding.labelLlmUpload.text = getString(
+                R.string.hub_window_summary,
+                windowEvents.size,
+                db.eventDao().pendingCount()
+            )
+
+            val llmSessions = EventLog.sessionsNewestFirst(windowEvents)
+            val llmClosed = llmSessions.mapNotNull { it.durationMs }
+            val llmOpen = llmSessions.filter { it.endMs == null }.sumOf { block ->
+                val start = block.startMs ?: return@sumOf 0L
+                (now - start).coerceAtLeast(0).coerceAtMost(windowCap)
+            }
+            val latency = LatencyMath.samples(windowEvents)
+            val medianWait = LatencyMath.medianMs(latency)
             val liveOn = PhoneUsageLive.count(PhoneUsageLive.SCREEN_ON, since, now)
             val liveUnlock = PhoneUsageLive.count(PhoneUsageLive.UNLOCK, since, now)
             val dbOn = db.studyDao().countSince("phone", PhoneUsageLive.SCREEN_ON, since)
@@ -182,69 +211,119 @@ class HubActivity : AppCompatActivity() {
             val screenOn = maxOf(snap?.screenOnCount ?: 0, dbOn, liveOn)
             val unlock = maxOf(snap?.unlockCount ?: 0, dbUnlock, liveUnlock)
             val durationMs = maxOf(snap?.screenDurationMs ?: 0L, PhoneUsageLive.screenDurationMs(since, now))
-            val screenMin = durationMs / 60_000L
-            val screenSec = (durationMs / 1000L) % 60L
-            val screenTime = if (screenMin > 0) "${screenMin}m ${screenSec}s" else "${screenSec}s"
+            val screenTime = durLabel(durationMs)
             val dbShort = db.studyDao().countShortSessions(since, ExperimentConfig.MICRO_USAGE_MAX_MS)
             val liveBrief = PhoneUsageLive.briefScreenCount(since, now)
             val screenMicro = maxOf(snap?.screenMicroCount ?: 0, liveBrief)
             val appMicro = maxOf(snap?.microUsageCount ?: 0, dbShort)
             val micro = appMicro + screenMicro
             val top = snap?.topPackage.orEmpty()
-            binding.labelPhoneSummary.text = getString(
-                R.string.hub_phone_summary,
-                screenOn,
-                unlock,
-                screenTime,
-                micro,
+            val llmTotal = maxOf(
+                snap?.llmForegroundMs ?: 0L,
+                llmClosed.sum() + maxOf(
+                    llmOpen,
+                    SessionLive.durationMs(SessionLive.llm, now).coerceAtMost(windowCap)
+                )
+            )
+            val llmSessionN = maxOf(snap?.llmSessionCount ?: 0, llmSessions.size)
+            val snsTaps = maxOf(
+                db.studyDao().countSince("sns", InteractionLive.TAP, since),
+                InteractionLive.count("sns", InteractionLive.TAP, since, now)
+            )
+            val snsScrolls = maxOf(
+                db.studyDao().countSince("sns", InteractionLive.SCROLL, since),
+                InteractionLive.count("sns", InteractionLive.SCROLL, since, now)
+            )
+            val snsCopies = maxOf(
+                db.studyDao().countSince("sns", InteractionLive.COPY, since),
+                InteractionLive.count("sns", InteractionLive.COPY, since, now)
+            )
+            val snsPastes = maxOf(
+                db.studyDao().countSince("sns", InteractionLive.PASTE, since),
+                InteractionLive.count("sns", InteractionLive.PASTE, since, now)
+            )
+            val snsDur = maxOf(
+                snap?.snsForegroundMs ?: 0L,
+                db.studyDao().sumDurationSince("sns", "session_end", since),
+                SessionLive.durationMs(SessionLive.sns, now).coerceAtMost(windowCap)
+            )
+            val snsSessionN = maxOf(
+                snap?.snsSessionCount ?: 0,
+                db.studyDao().countSince("sns", "session_end", since)
+            )
+            val burstMean = EventLog.meanBurstLength(
+                windowEvents.filter { it.eventType == EventRecord.TEXT_CHANGE }.map { it.timestamp }
+            )
+            setCollectValue(
+                binding.rowPhoneScreen,
+                CollectItem.PHONE_SCREEN,
+                getString(R.string.collect_value_phone_screen, screenOn, unlock, screenTime)
+            )
+            setCollectValue(
+                binding.rowPhoneMicro,
+                CollectItem.PHONE_MICRO,
+                getString(R.string.collect_value_count, micro)
+            )
+            setCollectValue(
+                binding.rowPhoneTopApp,
+                CollectItem.PHONE_TOP_APP,
                 if (top.isBlank()) getString(R.string.hub_phone_top_unknown) else AppLabels.of(top)
             )
-            if (usage) {
-                binding.labelSnsSummary.text = if ((snap?.snsLaunches ?: 0) == 0) {
-                    getString(R.string.hub_sns_empty)
-                } else {
-                    getString(R.string.hub_sns_summary, snap!!.snsLaunches, snap.snsMicroCount)
-                }
-            } else {
-                binding.labelSnsSummary.text = getString(R.string.hub_usage_need_access)
-            }
-
-            val lastHeart = db.studyDao().latestOf("heartbeat", "trial_result")
-            binding.labelHeartbeatSummary.text = if (lastHeart == null) {
-                getString(R.string.hub_heart_empty)
-            } else {
-                val report = lastHeart.nReport ?: 0
-                val real = lastHeart.nReal ?: 0
-                val err = HeartbeatMath.interoceptiveError(real, report)
-                val pct = if (err.isNaN()) 0.0 else err * 100.0
-                val camera = lastHeart.note.contains("source=camera_ppg")
-                if (camera) {
-                    getString(R.string.hub_heart_last_ppg, report, real, pct)
-                } else {
-                    getString(R.string.hub_heart_last_sim, report, real, pct)
-                }
-            }
+            setCollectValue(
+                binding.rowPhoneTypo,
+                CollectItem.PHONE_TYPO,
+                getString(R.string.collect_value_count, deletes)
+            )
+            setCollectValue(
+                binding.rowPhoneCopy,
+                CollectItem.PHONE_COPY_PASTE,
+                getString(R.string.collect_value_copy_paste, copies + snsCopies, pastes + snsPastes)
+            )
+            setCollectValue(
+                binding.rowAiSession,
+                CollectItem.AI_SESSION,
+                getString(R.string.collect_value_session, durLabel(llmTotal), llmSessionN)
+            )
+            setCollectValue(
+                binding.rowAiFreq,
+                CollectItem.AI_PROMPT_FREQ,
+                getString(R.string.collect_value_count, typing)
+            )
+            setCollectValue(
+                binding.rowAiLength,
+                CollectItem.AI_PROMPT_LEN,
+                if (burstMean == null) getString(R.string.hub_duration_none)
+                else getString(R.string.collect_value_burst, String.format(java.util.Locale.US, "%.1f", burstMean))
+            )
+            setCollectValue(
+                binding.rowAiLatency,
+                CollectItem.AI_LATENCY,
+                getString(
+                    R.string.collect_value_latency,
+                    medianWait?.let { EventLog.formatDuration(it) } ?: getString(R.string.hub_latency_none),
+                    latency.size
+                )
+            )
+            setCollectValue(
+                binding.rowSnsSession,
+                CollectItem.SNS_SESSION,
+                getString(R.string.collect_value_session, durLabel(snsDur), snsSessionN)
+            )
+            setCollectValue(
+                binding.rowSnsTaps,
+                CollectItem.SNS_TAPS,
+                getString(R.string.collect_value_count, snsTaps)
+            )
+            setCollectValue(
+                binding.rowSnsScrolls,
+                CollectItem.SNS_SCROLLS,
+                getString(R.string.collect_value_count, snsScrolls)
+            )
         }
     }
 
-    private fun updateMixBar(counts: EventLog.Counts) {
-        val total = counts.total
-        if (total == 0) {
-            binding.barMix.visibility = View.GONE
-            return
-        }
-        binding.barMix.visibility = View.VISIBLE
-        fun weight(view: View, n: Int) {
-            val params = view.layoutParams as LinearLayout.LayoutParams
-            params.weight = n.toFloat()
-            params.width = 0
-            view.layoutParams = params
-            view.visibility = if (n > 0) View.VISIBLE else View.GONE
-        }
-        weight(binding.barOpened, counts.sessionStart)
-        weight(binding.barLeft, counts.sessionEnd)
-        weight(binding.barTyping, counts.textChange)
-    }
+    private fun durLabel(ms: Long): String =
+        if (ms <= 0L) getString(R.string.hub_duration_none) else EventLog.formatDuration(ms)
 
     private fun EventEntity.toTimingEvent(): EventLog.TimingEvent = EventLog.TimingEvent(
         timestamp = timestamp,
@@ -272,16 +351,10 @@ class HubActivity : AppCompatActivity() {
         StudyLog.record(ctx, "phone", "unlock", note = "demo")
         StudyLog.record(ctx, "sns", "session_start", packageName = "com.instagram.android", note = "demo")
         StudyLog.record(ctx, "sns", "session_end", packageName = "com.instagram.android", durationMs = 4_200, note = "demo")
-        val nReal = HeartbeatMath.simulatedBeats(ExperimentConfig.HEARTBEAT_TRIAL_MS)
-        StudyLog.record(
-            ctx,
-            "heartbeat",
-            "trial_result",
-            nReal = nReal,
-            nReport = nReal - 2,
-            durationMs = ExperimentConfig.HEARTBEAT_TRIAL_MS,
-            note = "source=simulated_fallback demo"
-        )
+        StudyLog.record(ctx, "sns", InteractionLive.TAP, packageName = "com.instagram.android", note = "demo")
+        StudyLog.record(ctx, "sns", InteractionLive.SCROLL, packageName = "com.instagram.android", note = "demo")
+        InteractionLive.record("sns", InteractionLive.TAP)
+        InteractionLive.record("sns", InteractionLive.SCROLL)
         Toast.makeText(this, R.string.hub_demo_seeded, Toast.LENGTH_SHORT).show()
     }
 }

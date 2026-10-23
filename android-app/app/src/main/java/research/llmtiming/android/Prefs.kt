@@ -9,9 +9,10 @@ object Prefs {
     private const val KEY_PARTICIPANT_LOCKED = "participant_id_locked"
     private const val KEY_LOGGING = "logging_enabled"
     private const val KEY_CONSENT = "test_consent"
-    private const val KEY_REMINDERS = "heartbeat_reminders"
     private const val KEY_USAGE_CURSOR = "usage_event_cursor_ms"
     private const val KEY_USAGE_INGEST_AT = "usage_ingest_at_ms"
+    private const val KEY_MAIA_DONE = "maia2_completed"
+    private const val KEY_MAIA_SUMMARY = "maia2_summary"
 
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(NAME, Context.MODE_PRIVATE)
@@ -39,18 +40,18 @@ object Prefs {
         prefs(context).edit().putBoolean(KEY_LOGGING, enabled).apply()
     }
 
+    fun isCollectEnabled(context: Context, item: CollectItem): Boolean =
+        prefs(context).getBoolean(item.prefKey, true)
+
+    fun setCollectEnabled(context: Context, item: CollectItem, enabled: Boolean) {
+        prefs(context).edit().putBoolean(item.prefKey, enabled).apply()
+    }
+
     fun hasConsented(context: Context): Boolean =
         prefs(context).getBoolean(KEY_CONSENT, false)
 
     fun setConsented(context: Context, consented: Boolean) {
         prefs(context).edit().putBoolean(KEY_CONSENT, consented).apply()
-    }
-
-    fun remindersEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_REMINDERS, true)
-
-    fun setRemindersEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean(KEY_REMINDERS, enabled).apply()
     }
 
     fun lastUsageEventMs(context: Context): Long =
@@ -65,5 +66,19 @@ object Prefs {
 
     fun setLastUsageIngestAt(context: Context, timestamp: Long) {
         prefs(context).edit().putLong(KEY_USAGE_INGEST_AT, timestamp).apply()
+    }
+
+    fun hasMaiaCompleted(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_MAIA_DONE, false)
+
+    fun setMaiaCompleted(context: Context, completed: Boolean) {
+        prefs(context).edit().putBoolean(KEY_MAIA_DONE, completed).apply()
+    }
+
+    fun maiaSummary(context: Context): String =
+        prefs(context).getString(KEY_MAIA_SUMMARY, "") ?: ""
+
+    fun setMaiaSummary(context: Context, summary: String) {
+        prefs(context).edit().putString(KEY_MAIA_SUMMARY, summary).apply()
     }
 }

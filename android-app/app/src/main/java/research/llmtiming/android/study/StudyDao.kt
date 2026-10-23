@@ -24,6 +24,6 @@ interface StudyDao {
     @Query("SELECT COUNT(*) FROM study_events WHERE timestamp >= :since AND durationMs > 0 AND durationMs < :maxMs AND eventType IN ('app_close', 'session_end', 'llm_close')")
     suspend fun countShortSessions(since: Long, maxMs: Long): Int
 
-    @Query("SELECT * FROM study_events WHERE module = :module AND eventType = :eventType ORDER BY timestamp DESC, id DESC LIMIT 1")
-    suspend fun latestOf(module: String, eventType: String): StudyEventEntity?
+    @Query("SELECT COALESCE(SUM(durationMs), 0) FROM study_events WHERE module = :module AND eventType = :eventType AND timestamp >= :since AND durationMs IS NOT NULL")
+    suspend fun sumDurationSince(module: String, eventType: String, since: Long): Long
 }

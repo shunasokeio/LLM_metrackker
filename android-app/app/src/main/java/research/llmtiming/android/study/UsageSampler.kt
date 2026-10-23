@@ -20,7 +20,13 @@ data class PhoneSnapshot(
     val snsMicroCount: Int,
     val topPackage: String,
     val rawEventCount: Int,
-    val appForegroundMs: Long
+    val appForegroundMs: Long,
+    val llmForegroundMs: Long,
+    val snsForegroundMs: Long,
+    val llmSessionCount: Int,
+    val snsSessionCount: Int,
+    val meanLlmSessionMs: Long,
+    val meanSnsSessionMs: Long
 )
 
 object UsageSampler {
@@ -53,6 +59,8 @@ object UsageSampler {
         var snsMicro = 0
         var raw = 0
         val launchCounts = mutableMapOf<String, Int>()
+        val llmDurs = mutableListOf<Long>()
+        val snsDurs = mutableListOf<Long>()
 
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
@@ -83,11 +91,22 @@ object UsageSampler {
                     val pkg = event.packageName ?: continue
                     val start = resumeAt.remove(pkg) ?: continue
                     val dur = event.timeStamp - start
+                    if (dur > 0) {
+                        if (Allowlist.contains(pkg)) llmDurs.add(dur)
+                        if (ExperimentConfig.snsPackages.contains(pkg)) snsDurs.add(dur)
+                    }
                     if (dur in 1 until ExperimentConfig.MICRO_USAGE_MAX_MS) {
                         micro += 1
                         if (ExperimentConfig.snsPackages.contains(pkg)) snsMicro += 1
                     }
                 }
+            }
+        }
+        resumeAt.forEach { (pkg, start) ->
+            val dur = windowEndMs - start
+            if (dur > 0) {
+                if (Allowlist.contains(pkg)) llmDurs.add(dur)
+                if (ExperimentConfig.snsPackages.contains(pkg)) snsDurs.add(dur)
             }
         }
 
@@ -109,8 +128,19 @@ object UsageSampler {
             snsMicroCount = snsMicro,
             topPackage = topFromLaunches.ifBlank { topFromStats },
             rawEventCount = raw,
-            appForegroundMs = appForegroundMs
+            appForegroundMs = appForegroundMs,
+            llmForegroundMs = llmDurs.sum(),
+            snsForegroundMs = snsDurs.sum(),
+            llmSessionCount = llmDurs.size,
+            snsSessionCount = snsDurs.size,
+            meanLlmSessionMs = mean(llmDurs),
+            meanSnsSessionMs = mean(snsDurs)
         )
+    }
+
+    private fun mean(values: List<Long>): Long {
+        if (values.isEmpty()) return 0L
+        return values.sum() / values.size
     }
 }
 

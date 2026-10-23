@@ -169,6 +169,7 @@ class MainActivity : AppCompatActivity() {
             binding.labelCountOpened.text = getString(R.string.count_opened, counts.sessionStart)
             binding.labelCountLeft.text = getString(R.string.count_left, counts.sessionEnd)
             binding.labelCountTyping.text = getString(R.string.count_typing, counts.textChange)
+            binding.labelCountDeletes.text = getString(R.string.count_deletes, counts.textDelete)
             updateMixBar(counts)
             if (fingerprint == lastFingerprint) return@launch
             lastFingerprint = fingerprint
@@ -193,6 +194,7 @@ class MainActivity : AppCompatActivity() {
         weight(binding.barOpened, counts.sessionStart)
         weight(binding.barLeft, counts.sessionEnd)
         weight(binding.barTyping, counts.textChange)
+        weight(binding.barDeletes, counts.textDelete)
     }
 
     private fun renderEvents(events: List<EventLog.TimingEvent>) {
@@ -209,6 +211,7 @@ class MainActivity : AppCompatActivity() {
                     EventDisplay.formatTimeShort(session.startMs),
                     EventDisplay.formatTimeShort(session.endMs),
                     session.typingCount,
+                    session.deleteCount,
                     EventLog.formatDuration(session.durationMs ?: 0)
                 )
             } else {
@@ -216,7 +219,8 @@ class MainActivity : AppCompatActivity() {
                     R.string.session_open,
                     app,
                     session.startMs?.let { EventDisplay.formatTimeShort(it) } ?: "—",
-                    session.typingCount
+                    session.typingCount,
+                    session.deleteCount
                 )
             }
             binding.containerEvents.addView(header)

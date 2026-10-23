@@ -27,6 +27,9 @@ interface EventDao {
     @Query("SELECT * FROM events ORDER BY timestamp DESC, id DESC LIMIT :limit")
     suspend fun recent(limit: Int): List<EventEntity>
 
+    @Query("SELECT * FROM events WHERE timestamp >= :since ORDER BY timestamp ASC, id ASC")
+    suspend fun since(since: Long): List<EventEntity>
+
     @Query("DELETE FROM events WHERE uploaded = 1 AND timestamp < :olderThan")
     suspend fun deleteUploadedOlderThan(olderThan: Long)
 }

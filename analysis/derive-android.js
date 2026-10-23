@@ -75,11 +75,31 @@ function pairSessions(events) {
         platform: event.platform || 'android',
         app_package: event.app_package,
         session_start: event.timestamp,
-        text_change_events: []
+        text_change_events: [],
+        text_delete_events: [],
+        clipboard_copy_events: [],
+        clipboard_paste_events: [],
+        tap_events: [],
+        scroll_events: []
       });
     } else if (event.event_type === 'text_change_event') {
       const current = open.get(key);
       if (current) current.text_change_events.push(event.timestamp);
+    } else if (event.event_type === 'text_delete_event') {
+      const current = open.get(key);
+      if (current) current.text_delete_events.push(event.timestamp);
+    } else if (event.event_type === 'clipboard_copy') {
+      const current = open.get(key);
+      if (current) current.clipboard_copy_events.push(event.timestamp);
+    } else if (event.event_type === 'clipboard_paste') {
+      const current = open.get(key);
+      if (current) current.clipboard_paste_events.push(event.timestamp);
+    } else if (event.event_type === 'tap_event') {
+      const current = open.get(key);
+      if (current) current.tap_events.push(event.timestamp);
+    } else if (event.event_type === 'scroll_event') {
+      const current = open.get(key);
+      if (current) current.scroll_events.push(event.timestamp);
     } else if (event.event_type === 'session_end') {
       const current = open.get(key);
       if (!current) continue;
@@ -107,6 +127,42 @@ function burstsFromTimestamps(timestamps, gapMs) {
   return bursts;
 }
 
+function userResponseLatencies(session, burstGapMs) {
+  const events = [];
+  (session.text_change_events || []).forEach((t) => events.push({ t, kind: 'burst' }));
+  (session.clipboard_paste_events || []).forEach((t) => events.push({ t, kind: 'burst' }));
+  (session.tap_events || []).forEach((t) => events.push({ t, kind: 'tap' }));
+  (session.scroll_events || []).forEach((t) => events.push({ t, kind: 'scroll' }));
+  events.sort((a, b) => a.t - b.t);
+  const samples = [];
+  let burstEnd = null;
+  const taps = [];
+  const scrolls = [];
+  function closeIfNext(nextT) {
+    if (burstEnd == null) return;
+    const tap = [...taps].reverse().find((x) => x > burstEnd && x < nextT);
+    const after = tap != null ? tap : burstEnd;
+    const scroll = [...scrolls].reverse().find((x) => x > after && x < nextT);
+    if (scroll != null) samples.push({ waitMs: nextT - scroll, via: 'scroll' });
+    else if (tap != null) samples.push({ waitMs: nextT - tap, via: 'tap' });
+  }
+  for (const event of events) {
+    if (event.kind === 'burst') {
+      if (burstEnd != null && event.t - burstEnd >= burstGapMs) {
+        closeIfNext(event.t);
+        taps.length = 0;
+        scrolls.length = 0;
+      }
+      burstEnd = event.t;
+    } else if (event.kind === 'tap') {
+      if (burstEnd != null) taps.push(event.t);
+    } else if (event.kind === 'scroll') {
+      if (burstEnd != null) scrolls.push(event.t);
+    }
+  }
+  return samples;
+}
+
 function deriveSession(session, burstGapMs) {
   const durationMs = session.session_end - session.session_start;
   const durationSec = durationMs / 1000;
@@ -116,6 +172,9 @@ function deriveSession(session, burstGapMs) {
   for (let i = 1; i < bursts.length; i += 1) {
     intervals.push(bursts[i][0] - bursts[i - 1][bursts[i - 1].length - 1]);
   }
+  const latencies = userResponseLatencies(session, burstGapMs);
+  const latencyMs = latencies.map((sample) => sample.waitMs);
+  const latencyMedian = latencyMs.length ? latencyMs.slice().sort((a, b) => a - b)[Math.floor(latencyMs.length / 2)] : null;
 
   return {
     participant_id: session.participant_id,
@@ -125,6 +184,11 @@ function deriveSession(session, burstGapMs) {
     session_end: session.session_end,
     session_duration_ms: durationMs,
     text_change_count: session.text_change_events.length,
+    text_delete_count: (session.text_delete_events || []).length,
+    clipboard_copy_count: (session.clipboard_copy_events || []).length,
+    clipboard_paste_count: (session.clipboard_paste_events || []).length,
+    tap_count: (session.tap_events || []).length,
+    scroll_count: (session.scroll_events || []).length,
     burst_count: bursts.length,
     prompt_frequency_proxy_per_min: durationSec > 0 ? (bursts.length / durationSec) * 60 : 0,
     prompt_length_proxy: burstLengths,
@@ -135,10 +199,13 @@ function deriveSession(session, burstGapMs) {
     inter_message_interval_ms_mean: intervals.length
       ? intervals.reduce((a, b) => a + b, 0) / intervals.length
       : null,
+    user_response_latency_ms: latencyMs,
+    user_response_latency_ms_median: latencyMedian,
     limitations: [
-      'Burst length is a text-change-event-count proxy, not character count, and does not account for backspaces or edits.',
+      'Burst length is a text-change-event-count proxy, not character count. Backspace is a separate text_delete_event count, not Levenshtein typo detection.',
       'Android TYPE_VIEW_TEXT_CHANGED is not 1:1 with keystrokes; some editors batch or skip events.',
-      'Inter-message interval conflates model latency, reading time, and user reply latency; it is not a clean response-latency measure.'
+      'Inter-message interval conflates model latency, reading time, and user reply latency; it is not a clean response-latency measure.',
+      'User-response latency is time from last scroll after a send tap (or the tap if no scroll) to the next typing burst. It is not model API latency.'
     ]
   };
 }
@@ -153,13 +220,23 @@ function summarizeByApp(derivedSessions) {
         session_count: 0,
         total_duration_ms: 0,
         total_bursts: 0,
-        total_text_changes: 0
+        total_text_changes: 0,
+        total_text_deletes: 0,
+        total_taps: 0,
+        total_scrolls: 0,
+        total_copies: 0,
+        total_pastes: 0
       };
     }
     groups[key].session_count += 1;
     groups[key].total_duration_ms += session.session_duration_ms;
     groups[key].total_bursts += session.burst_count;
     groups[key].total_text_changes += session.text_change_count;
+    groups[key].total_text_deletes += session.text_delete_count;
+    groups[key].total_taps += session.tap_count;
+    groups[key].total_scrolls += session.scroll_count;
+    groups[key].total_copies += session.clipboard_copy_count;
+    groups[key].total_pastes += session.clipboard_paste_count;
   }
   return groups;
 }
@@ -200,6 +277,7 @@ if (require.main === module) {
 module.exports = {
   pairSessions,
   burstsFromTimestamps,
+  userResponseLatencies,
   deriveSession,
   deriveFromEvents,
   flattenExport,

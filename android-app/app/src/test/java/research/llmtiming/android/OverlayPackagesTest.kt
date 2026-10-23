@@ -13,5 +13,6 @@ class OverlayPackagesTest {
         assertTrue(OverlayPackages.isOverlay("com.vendor.ime", setOf("com.vendor.ime")))
         assertFalse(OverlayPackages.isOverlay(Allowlist.CHATGPT))
         assertFalse(OverlayPackages.isOverlay("com.android.chrome"))
+        assertFalse(OverlayPackages.isOverlay(SocialAllowlist.packages.first()))
     }
 }

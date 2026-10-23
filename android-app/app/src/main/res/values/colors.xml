@@ -8,6 +8,7 @@
     <color name="card">#FFFFFF</color>
     <color name="muted">#4B5563</color>
     <color name="type_end">#6B7280</color>
+    <color name="type_delete">#B45309</color>
     <color name="json_bg">#0F172A</color>
     <color name="json_fg">#E2E8F0</color>
     <color name="bar_track">#E5E7EB</color>

@@ -5,7 +5,16 @@ service cloud.firestore {
       allow create: if request.auth != null
         && request.resource.data.participant_id == participantId
         && request.resource.data.platform == "android"
-        && request.resource.data.event_type in ["session_start", "session_end", "text_change_event"]
+        && request.resource.data.event_type in [
+          "session_start",
+          "session_end",
+          "text_change_event",
+          "text_delete_event",
+          "clipboard_copy",
+          "clipboard_paste",
+          "tap_event",
+          "scroll_event"
+        ]
         && request.resource.data.keys().hasOnly([
           "timestamp",
           "event_type",

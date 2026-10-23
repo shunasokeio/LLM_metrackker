@@ -65,8 +65,19 @@ object PhoneUsageLive {
                     }
                 }
             }
+            val stillOpen = open
+            if (stillOpen != null) durs.add((now - stillOpen).coerceAtLeast(0))
             return durs
         }
+    }
+
+    fun screenSessionCount(since: Long, now: Long = System.currentTimeMillis()): Int =
+        screenSessions(since, now).size
+
+    fun meanScreenSessionMs(since: Long, now: Long = System.currentTimeMillis()): Long {
+        val sessions = screenSessions(since, now)
+        if (sessions.isEmpty()) return 0L
+        return sessions.sum() / sessions.size
     }
 
     fun reset() {
