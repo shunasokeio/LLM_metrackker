@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/scrollHub"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true">
+    android:clipToPadding="false"
+    android:descendantFocusability="beforeDescendants"
+    android:fillViewport="true"
+    android:focusable="true"
+    android:focusableInTouchMode="true">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -60,15 +65,64 @@
                     android:textColor="@color/muted"
                     android:textSize="12sp" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/buttonUploadNow"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="end"
-                    android:text="@string/upload_now" />
+                    android:gravity="end"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/buttonResetData"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/hub_reset_data" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/buttonLogOut"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/login_log_out" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/buttonUploadNow"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/upload_now" />
+                </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/hub_event_log_heading"
+            android:textAppearance="@style/TextAppearance.Material3.TitleMedium" />
+
+        <ScrollView
+            android:id="@+id/scrollEventLog"
+            android:layout_width="match_parent"
+            android:layout_height="240dp"
+            android:layout_marginTop="8dp"
+            android:background="@color/surface"
+            android:descendantFocusability="blocksDescendants"
+            android:fillViewport="false"
+            android:nestedScrollingEnabled="false"
+            android:overScrollMode="ifContentScrolls"
+            android:scrollbars="vertical">
+
+            <TextView
+                android:id="@+id/labelEventLog"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:padding="12dp"
+                android:textColor="@color/primary_dark"
+                android:textSize="11sp" />
+        </ScrollView>
 
         <TextView
             android:layout_width="match_parent"
@@ -86,26 +140,63 @@
             android:padding="12dp"
             android:textColor="@color/muted" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/buttonOpenAccessibility"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="@string/open_accessibility_settings" />
+            android:gravity="center"
+            android:orientation="horizontal">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/buttonUsageAccess"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/hub_usage_access" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/buttonOpenAccessibility"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minHeight="36dp"
+                android:paddingLeft="4dp"
+                android:paddingRight="4dp"
+                android:text="@string/hub_open_accessibility"
+                android:textSize="12sp"
+                android:maxLines="1"
+                android:ellipsize="end" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/buttonBattery"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/open_battery_settings" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/buttonUsageAccess"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minHeight="36dp"
+                android:paddingLeft="4dp"
+                android:paddingRight="4dp"
+                android:text="@string/hub_open_usage"
+                android:textSize="12sp"
+                android:maxLines="1"
+                android:ellipsize="end" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/buttonBattery"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_weight="1"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minHeight="36dp"
+                android:paddingLeft="4dp"
+                android:paddingRight="4dp"
+                android:text="@string/hub_open_battery"
+                android:textSize="12sp"
+                android:maxLines="1"
+                android:ellipsize="end" />
+        </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"
@@ -140,10 +231,6 @@
                     android:text="@string/hub_window_label"
                     android:textColor="@color/muted"
                     android:textSize="12sp" />
-
-                <include
-                    android:id="@+id/rowAiSession"
-                    layout="@layout/item_collect_row" />
 
                 <include
                     android:id="@+id/rowAiFreq"
@@ -243,10 +330,6 @@
                     android:textSize="12sp" />
 
                 <include
-                    android:id="@+id/rowSnsSession"
-                    layout="@layout/item_collect_row" />
-
-                <include
                     android:id="@+id/rowSnsTaps"
                     layout="@layout/item_collect_row" />
 
@@ -255,22 +338,6 @@
                     layout="@layout/item_collect_row" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/hub_testing_heading"
-            android:textAppearance="@style/TextAppearance.Material3.TitleSmall"
-            android:textColor="@color/muted" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/buttonSeedDemo"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/hub_seed_demo" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/buttonMaia"

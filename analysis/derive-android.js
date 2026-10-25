@@ -69,7 +69,7 @@ function pairSessions(events) {
 
   for (const event of events) {
     const key = keyOf(event);
-    if (event.event_type === 'session_start') {
+    if (event.event_type === 'session_start' || event.event_type === 'app_open') {
       open.set(key, {
         participant_id: event.participant_id,
         platform: event.platform || 'android',
@@ -100,7 +100,7 @@ function pairSessions(events) {
     } else if (event.event_type === 'scroll_event') {
       const current = open.get(key);
       if (current) current.scroll_events.push(event.timestamp);
-    } else if (event.event_type === 'session_end') {
+    } else if (event.event_type === 'session_end' || event.event_type === 'app_close') {
       const current = open.get(key);
       if (!current) continue;
       current.session_end = event.timestamp;

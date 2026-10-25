@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">LLM Timing Collector</string>
-    <string name="accessibility_service_description">Research timing log for ChatGPT, Claude, Gemini, and listed social apps.\n\nStores five fields per event: timestamp, event type (opened / left / typing / backspace / copy / paste / tap / scroll), participant ID, platform=android, and app package name.\n\nDoes not store what you type, clipboard contents, which keys you press, prompts, replies, tap coordinates, scroll distance, screenshots, or other apps. Pause anytime with Start recording in the app.</string>
+    <string name="accessibility_service_description">Research timing log for ChatGPT, Claude, Gemini, listed social apps, and (when those items are on) backspace / copy / paste in whichever app is on screen.\n\nStores timestamp, event type, participant ID, platform=android, and app package name.\n\nDoes not store what you type, clipboard contents, which keys you press, prompts, replies, tap coordinates, scroll distance, or screenshots. Pause anytime with Start recording in the app.</string>
 
     <string name="logging_active">Recording: on</string>
     <string name="logging_not_enabled">Recording: off</string>
@@ -15,7 +15,7 @@
     <string name="example_json_label">Example of one stored event</string>
     <string name="example_json">{\n  \"timestamp\": 1700000000123,\n  \"event_type\": \"text_change_event\",\n  \"participant_id\": \"TEST01\",\n  \"platform\": \"android\",\n  \"app_package\": \"com.openai.chatgpt\"\n}</string>
     <string name="never_heading">Never collected</string>
-    <string name="never_body">• The words you type, prompts, model replies, or clipboard contents\n• Which key was pressed (except a yes/no that a backspace/delete happened)\n• Tap coordinates, view IDs, or control labels\n• Scroll distance or feed content\n• Screenshots or a copy of the screen\n• Other apps (Messages, Chrome, banking, etc.)\n• Anything while Start recording is off</string>
+    <string name="never_body">• The words you type, prompts, model replies, or clipboard contents\n• Which key was pressed (except a yes/no that a backspace/delete happened)\n• Tap coordinates, view IDs, or control labels\n• Scroll distance or feed content\n• Screenshots or a copy of the screen\n• Anything while Start recording is off</string>
     <string name="destination_heading">Where it goes</string>
     <string name="destination_body">Saved on this phone first. If the lab Firebase project is configured, queued events upload as those same five fields. Nothing extra is added at upload.</string>
 
@@ -40,6 +40,9 @@
     <string name="pending_events_unknown">Waiting to upload: …</string>
     <string name="upload_now">Upload queued events now</string>
     <string name="upload_queued">Upload queued</string>
+    <string name="hub_reset_data">Reset data</string>
+    <string name="hub_reset_confirm">Clear events on this phone? Hub counters go back to zero. Already-uploaded Firestore rows are kept. Login is kept.</string>
+    <string name="hub_reset_done">Local events cleared</string>
 
     <string name="participant_heading">Participant ID</string>
     <string name="participant_hint">Study ID (set once)</string>
@@ -71,10 +74,30 @@
     <string name="consent_accept">Accept and open hub</string>
 
     <string name="hub_participant">Participant %1$s</string>
+    <string name="hub_account">Signed in as %1$s</string>
+    <string name="login_title">Sign in</string>
+    <string name="login_body">Create an account or sign in. Events are stored under your user ID. The password is sent to Firebase over HTTPS; this app does not store it.</string>
+    <string name="login_email">Email</string>
+    <string name="login_password">Password (at least 6 characters)</string>
+    <string name="login_sign_in">Sign in</string>
+    <string name="login_create">Create account</string>
+    <string name="login_log_out">Log out</string>
+    <string name="login_required">Sign in before recording</string>
+    <string name="login_need_fields">Enter email and a password of at least 6 characters</string>
+    <string name="login_email_in_use">That email already has an account. Sign in instead.</string>
+    <string name="login_bad_credentials">Email or password is wrong</string>
+    <string name="login_bad_email">Enter a valid email address</string>
+    <string name="login_email_off">Enable Email/Password in Firebase Authentication</string>
+    <string name="login_failed">Could not sign in</string>
+    <string name="login_network">Could not reach Google. Try mobile data, or another Wi‑Fi. This login does not need Google Play services.</string>
+    <string name="login_profile_failed">Signed in, but the user profile could not be saved. Check Firestore rules.</string>
     <string name="collect_value_phone_screen">On %1$d · Unlock %2$d · %3$s</string>
     <string name="collect_value_count">%1$d</string>
     <string name="collect_value_copy_paste">Copy %1$d · Paste %2$d</string>
     <string name="collect_value_session">%1$s · %2$d sessions</string>
+    <string name="collect_value_ai_session_row">%1$s  %2$s → %3$s  ·  %4$s</string>
+    <string name="collect_value_ai_session_now">now</string>
+    <string name="collect_value_ai_session_none">No AI sessions in the last 30 min</string>
     <string name="collect_value_burst">Mean burst %1$s typing timestamps</string>
     <string name="collect_value_latency">%1$s (n=%2$d)</string>
     <string name="collect_off">Off — not recording</string>
@@ -86,7 +109,10 @@
     <string name="hub_battery_ok">unrestricted</string>
     <string name="hub_battery_restricted">optimized (may pause recording)</string>
     <string name="hub_window_label">Last 30 minutes</string>
-    <string name="hub_window_summary">%1$d events in the last 30 min · %2$d waiting to upload</string>
+    <string name="hub_window_summary">%1$d events in the last 30 min · %2$d waiting to upload · updated %3$s</string>
+    <string name="hub_event_log_heading">Recorded rows</string>
+    <string name="hub_event_log_empty">No rows yet. Turn on Start recording, use ChatGPT or a listed app, then return here.</string>
+    <string name="hub_event_log_line">%1$s  %2$s  %3$s  %4$s</string>
     <string name="hub_llm_heading">LLM timing</string>
     <string name="hub_llm_apps">ChatGPT, Claude, Gemini</string>
     <string name="hub_latency_none">no send→reply samples yet</string>
@@ -95,11 +121,10 @@
     <string name="hub_phone_top_unknown">not enough usage-access data yet</string>
     <string name="hub_sns_heading">Social apps</string>
     <string name="hub_sns_apps">Instagram, X, LINE, Facebook, TikTok, Snapchat, WhatsApp</string>
-    <string name="hub_testing_heading">Test-build tools</string>
     <string name="hub_usage_need_access">Usage access is off. Allow it above so screen, unlock, and app-open counts can be summarized.</string>
-    <string name="hub_usage_access">Open usage access settings</string>
-    <string name="hub_seed_demo">Add sample summary data</string>
-    <string name="hub_demo_seeded">Sample phone and social rows added</string>
+    <string name="hub_open_accessibility">Accessibility</string>
+    <string name="hub_open_usage">Usage</string>
+    <string name="hub_open_battery">Battery</string>
 
     <string name="maia_take">Take questionnaire</string>
     <string name="maia_retake">Retake questionnaire</string>
@@ -123,11 +148,11 @@
     <string name="collect_phone_top_app">Most-used app</string>
     <string name="collect_phone_top_app_detail">App with the most foreground time</string>
     <string name="collect_phone_typo">Typo rate (backspace)</string>
-    <string name="collect_phone_typo_detail">Delete/backspace counts, never the characters</string>
+    <string name="collect_phone_typo_detail">Delete/backspace in any app; never the characters</string>
     <string name="collect_phone_copy_paste">Copy-paste</string>
-    <string name="collect_phone_copy_paste_detail">Clipboard changed / paste inferred; clip text is not stored</string>
+    <string name="collect_phone_copy_paste_detail">Copy and paste in any app; clip text is not stored</string>
     <string name="collect_ai_session">AI session length</string>
-    <string name="collect_ai_session_detail">Time in ChatGPT, Claude, or Gemini</string>
+    <string name="collect_ai_session_detail">From when ChatGPT/Claude/Gemini is focused until you switch to another app</string>
     <string name="collect_ai_prompt_freq">Prompt frequency</string>
     <string name="collect_ai_prompt_freq_detail">Typing-burst count per minute</string>
     <string name="collect_ai_prompt_len">Prompt length</string>

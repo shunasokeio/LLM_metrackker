@@ -12,15 +12,18 @@ class EventStore(context: Context) {
     private val app = context.applicationContext as TimingApp
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    fun enqueue(record: EventRecord) {
+    fun enqueue(record: EventRecord, durationMs: Long? = null) {
+        EventLive.record(record)
         scope.launch {
             app.database.eventDao().insert(
                 EventEntity(
                     timestamp = record.timestamp,
+                    module = EventEntity.MODULE_LLM,
                     eventType = record.eventType,
                     participantId = record.participantId,
                     platform = record.platform,
                     appPackage = record.appPackage,
+                    durationMs = durationMs,
                     uploaded = false
                 )
             )

@@ -18,7 +18,7 @@ object UploadScheduler {
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
-        val request = PeriodicWorkRequestBuilder<UploadWorker>(15, TimeUnit.MINUTES)
+        val request = PeriodicWorkRequestBuilder<UploadWorker>(1, TimeUnit.HOURS)
             .setConstraints(constraints)
             .build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(

@@ -4,6 +4,17 @@ const { describe, it, assert } = require('../native-app/test/harness');
 const { pairSessions, burstsFromTimestamps, deriveFromEvents } = require('./derive-android');
 
 describe('android derived timing features', () => {
+  it('pairs app_open/close the same as session_start/end', () => {
+    const sessions = pairSessions([
+      { event_type: 'app_open', timestamp: 10, participant_id: 'P1', platform: 'android', app_package: 'com.openai.chatgpt' },
+      { event_type: 'text_change_event', timestamp: 11, participant_id: 'P1', platform: 'android', app_package: 'com.openai.chatgpt' },
+      { event_type: 'app_close', timestamp: 20, participant_id: 'P1', platform: 'android', app_package: 'com.openai.chatgpt' }
+    ]);
+    assert.equal(sessions.length, 1);
+    assert.deepEqual(sessions[0].text_change_events, [11]);
+    assert.equal(sessions[0].session_end - sessions[0].session_start, 10);
+  });
+
   it('pairs session_start/end and ignores text_change_event outside a session', () => {
     const sessions = pairSessions([
       { event_type: 'text_change_event', timestamp: 1, participant_id: 'P1', platform: 'android', app_package: 'com.openai.chatgpt' },

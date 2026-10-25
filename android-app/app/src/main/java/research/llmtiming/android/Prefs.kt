@@ -7,12 +7,19 @@ object Prefs {
     private const val NAME = "llm_timing_prefs"
     private const val KEY_PARTICIPANT = "participant_id"
     private const val KEY_PARTICIPANT_LOCKED = "participant_id_locked"
+    private const val KEY_STUDY_CODE = "study_code"
     private const val KEY_LOGGING = "logging_enabled"
     private const val KEY_CONSENT = "test_consent"
     private const val KEY_USAGE_CURSOR = "usage_event_cursor_ms"
     private const val KEY_USAGE_INGEST_AT = "usage_ingest_at_ms"
+    private const val KEY_RESET_AFTER = "reset_after_ms"
     private const val KEY_MAIA_DONE = "maia2_completed"
     private const val KEY_MAIA_SUMMARY = "maia2_summary"
+    private const val KEY_AUTH_UID = "auth_uid"
+    private const val KEY_AUTH_EMAIL = "auth_email"
+    private const val KEY_AUTH_ID_TOKEN = "auth_id_token"
+    private const val KEY_AUTH_REFRESH = "auth_refresh_token"
+    private const val KEY_AUTH_EXPIRY = "auth_expiry_ms"
 
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(NAME, Context.MODE_PRIVATE)
@@ -31,6 +38,21 @@ object Prefs {
             .putString(KEY_PARTICIPANT, trimmed)
             .putBoolean(KEY_PARTICIPANT_LOCKED, true)
             .apply()
+    }
+
+    fun bindSignedInUser(context: Context, uid: String) {
+        require(uid.isNotBlank()) { "uid required" }
+        prefs(context).edit()
+            .putString(KEY_PARTICIPANT, uid)
+            .putBoolean(KEY_PARTICIPANT_LOCKED, true)
+            .apply()
+    }
+
+    fun studyCode(context: Context): String =
+        prefs(context).getString(KEY_STUDY_CODE, "") ?: ""
+
+    fun setStudyCode(context: Context, code: String) {
+        prefs(context).edit().putString(KEY_STUDY_CODE, code.trim()).apply()
     }
 
     fun isLoggingEnabled(context: Context): Boolean =
@@ -68,6 +90,13 @@ object Prefs {
         prefs(context).edit().putLong(KEY_USAGE_INGEST_AT, timestamp).apply()
     }
 
+    fun resetAfterMs(context: Context): Long =
+        prefs(context).getLong(KEY_RESET_AFTER, 0L)
+
+    fun setResetAfterMs(context: Context, timestamp: Long) {
+        prefs(context).edit().putLong(KEY_RESET_AFTER, timestamp).apply()
+    }
+
     fun hasMaiaCompleted(context: Context): Boolean =
         prefs(context).getBoolean(KEY_MAIA_DONE, false)
 
@@ -80,5 +109,48 @@ object Prefs {
 
     fun setMaiaSummary(context: Context, summary: String) {
         prefs(context).edit().putString(KEY_MAIA_SUMMARY, summary).apply()
+    }
+
+    fun authUid(context: Context): String =
+        prefs(context).getString(KEY_AUTH_UID, "") ?: ""
+
+    fun authEmail(context: Context): String =
+        prefs(context).getString(KEY_AUTH_EMAIL, "") ?: ""
+
+    fun authIdToken(context: Context): String =
+        prefs(context).getString(KEY_AUTH_ID_TOKEN, "") ?: ""
+
+    fun authRefreshToken(context: Context): String =
+        prefs(context).getString(KEY_AUTH_REFRESH, "") ?: ""
+
+    fun authExpiryMs(context: Context): Long =
+        prefs(context).getLong(KEY_AUTH_EXPIRY, 0L)
+
+    fun saveAuth(
+        context: Context,
+        uid: String,
+        email: String,
+        idToken: String,
+        refreshToken: String,
+        expiryMs: Long
+    ) {
+        prefs(context).edit()
+            .putString(KEY_AUTH_UID, uid)
+            .putString(KEY_AUTH_EMAIL, email)
+            .putString(KEY_AUTH_ID_TOKEN, idToken)
+            .putString(KEY_AUTH_REFRESH, refreshToken)
+            .putLong(KEY_AUTH_EXPIRY, expiryMs)
+            .apply()
+        bindSignedInUser(context, uid)
+    }
+
+    fun clearAuth(context: Context) {
+        prefs(context).edit()
+            .remove(KEY_AUTH_UID)
+            .remove(KEY_AUTH_EMAIL)
+            .remove(KEY_AUTH_ID_TOKEN)
+            .remove(KEY_AUTH_REFRESH)
+            .remove(KEY_AUTH_EXPIRY)
+            .apply()
     }
 }

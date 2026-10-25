@@ -5,8 +5,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import research.llmtiming.android.EventRecord
 import research.llmtiming.android.Prefs
 import research.llmtiming.android.TimingApp
+import research.llmtiming.android.local.EventEntity
 
 object StudyLog {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -25,17 +27,19 @@ object StudyLog {
         val pid = Prefs.participantId(context).ifBlank { "UNSET" }
         val ts = timestamp
         scope.launch {
-            (context.applicationContext as TimingApp).database.studyDao().insert(
-                StudyEventEntity(
+            (context.applicationContext as TimingApp).database.eventDao().insert(
+                EventEntity(
                     timestamp = ts,
                     module = module,
                     eventType = eventType,
                     participantId = pid,
-                    packageName = packageName,
+                    platform = EventRecord.PLATFORM,
+                    appPackage = packageName,
                     nReal = nReal,
                     nReport = nReport,
                     durationMs = durationMs,
-                    note = note
+                    note = note,
+                    uploaded = false
                 )
             )
         }

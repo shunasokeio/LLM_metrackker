@@ -4,17 +4,14 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import research.llmtiming.android.study.StudyDao
-import research.llmtiming.android.study.StudyEventEntity
 
 @Database(
-    entities = [EventEntity::class, StudyEventEntity::class],
-    version = 2,
+    entities = [EventEntity::class],
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun eventDao(): EventDao
-    abstract fun studyDao(): StudyDao
 
     companion object {
         fun create(context: Context): AppDatabase =

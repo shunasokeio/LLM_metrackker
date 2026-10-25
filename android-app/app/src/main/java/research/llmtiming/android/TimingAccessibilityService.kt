@@ -11,11 +11,13 @@ import android.os.Build
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import android.view.inputmethod.InputMethodManager
+import research.llmtiming.android.local.EventEntity
+import research.llmtiming.android.local.EventLive
 import research.llmtiming.android.local.EventStore
+import research.llmtiming.android.study.AppOpenTracker
 import research.llmtiming.android.study.InteractionLive
-import research.llmtiming.android.study.SessionLive
+import research.llmtiming.android.study.PhoneForeground
 import research.llmtiming.android.study.StudyLog
-import research.llmtiming.android.sync.UploadScheduler
 
 /**
  * OS-level observer for allowlisted AI apps and social apps.
@@ -25,30 +27,24 @@ import research.llmtiming.android.sync.UploadScheduler
  */
 class TimingAccessibilityService : AccessibilityService() {
 
-    private var activePackage: String? = null
-    private var snsPackage: String? = null
     private var lastTypingTimestamp: Long = 0
     private var lastDeleteTimestamp: Long = 0
     private var lastPasteTimestamp: Long = 0
     private var lastTapTimestamp: Long = 0
     private var lastScrollTimestamp: Long = 0
     private var lastClipboardChangeAt: Long = 0
-    private var llmSessionPersisted: Boolean = false
+    private var lastCopyTimestamp: Long = 0
+    private var lastCopyGestureAt: Long = 0
     private var imePackages: Set<String> = emptySet()
+    private var lastAppPkg: String? = null
+    private val appOpens = AppOpenTracker()
     private lateinit var store: EventStore
     private var clipboardManager: ClipboardManager? = null
 
     private val screenOffReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
-                Intent.ACTION_SCREEN_OFF -> {
-                    endSessionIfNeeded("screen_off")
-                    endSnsForeground()
-                }
-                ACTION_PAUSE_LOGGING -> {
-                    endSessionIfNeeded("user_pause")
-                    endSnsForeground()
-                }
+                Intent.ACTION_SCREEN_OFF, ACTION_PAUSE_LOGGING -> leaveForeground()
             }
         }
     }
@@ -62,6 +58,8 @@ class TimingAccessibilityService : AccessibilityService() {
         imePackages = installedImePackages()
         serviceInfo = serviceInfo.apply {
             eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or
+                AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED or
+                AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED or
                 AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED or
                 AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED or
                 AccessibilityEvent.TYPE_VIEW_CLICKED or
@@ -83,6 +81,7 @@ class TimingAccessibilityService : AccessibilityService() {
             @Suppress("UnspecifiedRegisterReceiverFlag")
             registerReceiver(screenOffReceiver, pause)
         }
+        instance = this
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -91,17 +90,28 @@ class TimingAccessibilityService : AccessibilityService() {
         if (Prefs.participantId(this).isBlank()) return
 
         val pkg = event.packageName?.toString() ?: return
+        val className = event.className?.toString().orEmpty()
+        val at = wallClock(event)
+        if (CopySignals.isCopyGesture(event.eventType)) {
+            lastCopyGestureAt = at
+        }
+        val gestureRecently = CopySignals.gestureRecently(at, lastCopyGestureAt)
+        if (CopySignals.isCopyFollowUp(pkg, className, event.eventType, gestureRecently) ||
+            CopySignals.isCopyAction(event.action)
+        ) {
+            recordCopy()
+        }
+        if (CopySignals.isPasteAction(event.action)) {
+            recordPaste()
+        }
+        if (!CopySignals.isClipboardUi(pkg, className)) {
+            applyForeground(PhoneForeground.next(pkg, lastAppPkg, packageName, imePackages), at)
+        }
 
-        // Soft keyboards often emit TEXT_CHANGED with the IME package, not ChatGPT.
-        // If a study app is already the session, keep the timestamp and attribute
-        // it to activePackage. Never read getText()/CharSequence fields.
+        // Soft keyboards often emit TEXT_CHANGED with the IME package.
+        // Attribute copy/paste/delete to the last real app. Never read text.
         if (isTypingSignal(event.eventType)) {
-            val llmPkg = activePackage
-            val socialPkg = snsPackage
-            when {
-                llmPkg != null -> recordTypingTimestamp(llmPkg, event)
-                socialPkg != null -> recordSnsPasteOnly(socialPkg, event)
-            }
+            recordTextSignal(event)
             return
         }
 
@@ -115,23 +125,6 @@ class TimingAccessibilityService : AccessibilityService() {
             recordScroll(pkg, event)
             return
         }
-
-        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
-
-        when {
-            Allowlist.contains(pkg) -> {
-                endSnsForeground()
-                onWindowStateChanged(pkg, event)
-            }
-            SocialAllowlist.contains(pkg) -> {
-                endSessionIfNeeded("left_allowlist")
-                onSnsWindow(pkg, event)
-            }
-            else -> {
-                endSessionIfNeeded("left_allowlist")
-                endSnsForeground()
-            }
-        }
     }
 
     private fun isTypingSignal(eventType: Int): Boolean {
@@ -144,20 +137,7 @@ class TimingAccessibilityService : AccessibilityService() {
             eventType == AccessibilityEvent.TYPE_VIEW_LONG_CLICKED
     }
 
-    private fun onWindowStateChanged(pkg: String, event: AccessibilityEvent) {
-        if (pkg == activePackage) return
-        endSessionIfNeeded("package_changed")
-        startSession(pkg, wallClock(event))
-    }
-
-    private fun onSnsWindow(pkg: String, event: AccessibilityEvent) {
-        if (pkg == snsPackage) return
-        endSnsForeground()
-        snsPackage = pkg
-        SessionLive.startSns(pkg, wallClock(event))
-    }
-
-    private fun recordTypingTimestamp(sessionPkg: String, event: AccessibilityEvent) {
+    private fun recordTextSignal(event: AccessibilityEvent) {
         // PRIVACY: AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED includes typed
         // characters in getText()/getBeforeText(). Do not call those methods,
         // do not stringify the event, and do not log CharSequence fields.
@@ -165,62 +145,42 @@ class TimingAccessibilityService : AccessibilityService() {
         // to tell a backspace from other text-field changes. Never read a
         // key code. Accidental content capture in a future edit of this
         // line is the highest-risk bug in this codebase.
+        val eventPkg = event.packageName?.toString().orEmpty()
+        val pkg = PhoneForeground.attribute(eventPkg, lastAppPkg, imePackages) ?: return
+        if (pkg == packageName) return
         val timestamp = wallClock(event)
+        val fromKeyboard = OverlayPackages.isKeyboard(eventPkg, imePackages)
         val recordedType = TypingSignals.recordedEventType(
             event.eventType,
             event.removedCount,
             event.addedCount,
-            TypingSignals.clipboardChangedRecently(timestamp, lastClipboardChangeAt)
+            TypingSignals.clipboardChangedRecently(timestamp, lastClipboardChangeAt),
+            fromKeyboard
         )
         when (recordedType) {
             EventRecord.TEXT_DELETE -> {
                 if (!CollectFlags.active(this, CollectItem.PHONE_TYPO)) return
                 if (timestamp - lastDeleteTimestamp < 40) return
                 lastDeleteTimestamp = timestamp
+                persistPhone(EventRecord.TEXT_DELETE, pkg, timestamp)
             }
             EventRecord.CLIPBOARD_PASTE -> {
-                if (!CollectFlags.active(this, CollectItem.PHONE_COPY_PASTE)) return
-                if (timestamp - lastPasteTimestamp < 40) return
-                lastPasteTimestamp = timestamp
+                recordPaste(pkg, timestamp)
             }
             else -> {
-                if (!CollectFlags.llmTyping(this)) return
+                if (!Allowlist.contains(pkg) || !CollectFlags.llmTyping(this)) return
                 if (timestamp - lastTypingTimestamp < 40) return
                 lastTypingTimestamp = timestamp
+                enqueue(
+                    EventRecord(
+                        timestamp = timestamp,
+                        eventType = recordedType,
+                        participantId = Prefs.participantId(this),
+                        appPackage = pkg
+                    )
+                )
             }
         }
-
-        enqueue(
-            EventRecord(
-                timestamp = timestamp,
-                eventType = recordedType,
-                participantId = Prefs.participantId(this),
-                appPackage = sessionPkg
-            )
-        )
-    }
-
-    private fun recordSnsPasteOnly(sessionPkg: String, event: AccessibilityEvent) {
-        val timestamp = wallClock(event)
-        if (!TypingSignals.isPaste(
-                event.eventType,
-                event.addedCount,
-                TypingSignals.clipboardChangedRecently(timestamp, lastClipboardChangeAt)
-            )
-        ) {
-            return
-        }
-        if (!CollectFlags.active(this, CollectItem.PHONE_COPY_PASTE)) return
-        if (timestamp - lastPasteTimestamp < 40) return
-        lastPasteTimestamp = timestamp
-        InteractionLive.record("sns", InteractionLive.PASTE, timestamp)
-        StudyLog.record(
-            this,
-            "sns",
-            InteractionLive.PASTE,
-            packageName = sessionPkg,
-            timestamp = timestamp
-        )
     }
 
     private fun recordTap(pkg: String, event: AccessibilityEvent) {
@@ -256,69 +216,89 @@ class TimingAccessibilityService : AccessibilityService() {
 
     private fun onClipboardChanged() {
         // PRIVACY: never read clipboard contents or coerce them to text.
-        // The listener only tells us that the clipboard changed.
-        if (!Prefs.isLoggingEnabled(this)) return
-        if (Prefs.participantId(this).isBlank()) return
-        val timestamp = System.currentTimeMillis()
-        lastClipboardChangeAt = timestamp
+        lastClipboardChangeAt = System.currentTimeMillis()
+        recordCopy()
+    }
+
+    private fun recordCopy(
+        pkg: String? = lastAppPkg,
+        timestamp: Long = System.currentTimeMillis()
+    ) {
         if (!CollectFlags.active(this, CollectItem.PHONE_COPY_PASTE)) return
-        val llmPkg = activePackage
-        val socialPkg = snsPackage
-        when {
-            llmPkg != null -> enqueueTyped(timestamp, EventRecord.CLIPBOARD_COPY, llmPkg)
-            socialPkg != null -> {
-                InteractionLive.record("sns", InteractionLive.COPY, timestamp)
-                StudyLog.record(
-                    this,
-                    "sns",
-                    InteractionLive.COPY,
-                    packageName = socialPkg,
-                    timestamp = timestamp
-                )
+        val app = pkg ?: return
+        if (app == packageName) return
+        lastClipboardChangeAt = timestamp
+        if (lastCopyTimestamp > 0L && timestamp - lastCopyTimestamp < CLIP_DEBOUNCE_MS) return
+        lastCopyTimestamp = timestamp
+        persistPhone(EventRecord.CLIPBOARD_COPY, app, timestamp)
+        if (SocialAllowlist.contains(app)) {
+            InteractionLive.record("sns", InteractionLive.COPY, timestamp)
+        }
+    }
+
+    private fun recordPaste(pkg: String? = lastAppPkg, timestamp: Long = System.currentTimeMillis()) {
+        if (!CollectFlags.active(this, CollectItem.PHONE_COPY_PASTE)) return
+        val app = pkg ?: return
+        if (app == packageName) return
+        if (timestamp - lastPasteTimestamp < CLIP_DEBOUNCE_MS) return
+        if (!TypingSignals.clipboardChangedRecently(timestamp, lastCopyTimestamp)) {
+            val copyAt = lastCopyGestureAt.takeIf { CopySignals.gestureRecently(timestamp, it) }
+                ?: (timestamp - 1)
+            recordCopy(app, copyAt)
+        }
+        lastPasteTimestamp = timestamp
+        persistPhone(EventRecord.CLIPBOARD_PASTE, app, timestamp)
+        if (SocialAllowlist.contains(app)) {
+            InteractionLive.record("sns", InteractionLive.PASTE, timestamp)
+        }
+    }
+
+    private fun applyForeground(next: String?, at: Long) {
+        val changes = if (next == null) appOpens.onLeft(at) else appOpens.onResumed(next, at)
+        lastAppPkg = appOpens.openPkg
+        for (change in changes) {
+            when (change) {
+                is AppOpenTracker.Change.Opened ->
+                    persistAppSwitch("app_open", change.packageName, change.at)
+                is AppOpenTracker.Change.Closed ->
+                    persistAppSwitch("app_close", change.packageName, change.at)
             }
         }
     }
 
-    private fun startSession(pkg: String, timestamp: Long) {
-        activePackage = pkg
-        SessionLive.startLlm(pkg, timestamp)
-        if (!CollectFlags.active(this, CollectItem.AI_SESSION)) {
-            llmSessionPersisted = false
-            return
+    private fun leaveForeground() {
+        applyForeground(null, System.currentTimeMillis())
+    }
+
+    private fun persistAppSwitch(eventType: String, pkg: String, timestamp: Long) {
+        StudyLog.record(
+            this,
+            EventEntity.MODULE_PHONE,
+            eventType,
+            packageName = pkg,
+            timestamp = timestamp
+        )
+    }
+
+    private fun persistPhone(eventType: String, pkg: String, timestamp: Long) {
+        val pid = Prefs.participantId(this)
+        if (pid.isNotBlank() && eventType in EventRecord.ALLOWED_TYPES) {
+            EventLive.record(
+                EventRecord(
+                    timestamp = timestamp,
+                    eventType = eventType,
+                    participantId = pid,
+                    appPackage = pkg
+                )
+            )
         }
-        llmSessionPersisted = true
-        enqueue(
-            EventRecord(
-                timestamp = timestamp,
-                eventType = EventRecord.SESSION_START,
-                participantId = Prefs.participantId(this),
-                appPackage = pkg
-            )
+        StudyLog.record(
+            this,
+            EventEntity.MODULE_PHONE,
+            eventType,
+            packageName = pkg,
+            timestamp = timestamp
         )
-        UploadScheduler.enqueueNow(this)
-    }
-
-    private fun endSessionIfNeeded(@Suppress("UNUSED_PARAMETER") reason: String) {
-        val pkg = activePackage ?: return
-        activePackage = null
-        SessionLive.endLlm()
-        val persist = llmSessionPersisted
-        llmSessionPersisted = false
-        if (!persist) return
-        enqueue(
-            EventRecord(
-                timestamp = System.currentTimeMillis(),
-                eventType = EventRecord.SESSION_END,
-                participantId = Prefs.participantId(this),
-                appPackage = pkg
-            )
-        )
-        UploadScheduler.enqueueNow(this)
-    }
-
-    private fun endSnsForeground() {
-        snsPackage = null
-        SessionLive.endSns()
     }
 
     private fun enqueueTyped(timestamp: Long, eventType: String, pkg: String) {
@@ -351,8 +331,7 @@ class TimingAccessibilityService : AccessibilityService() {
     }
 
     override fun onInterrupt() {
-        endSessionIfNeeded("interrupt")
-        endSnsForeground()
+        leaveForeground()
     }
 
     override fun onDestroy() {
@@ -363,8 +342,8 @@ class TimingAccessibilityService : AccessibilityService() {
         }
         clipboardManager?.removePrimaryClipChangedListener(clipboardListener)
         clipboardManager = null
-        endSessionIfNeeded("destroy")
-        endSnsForeground()
+        leaveForeground()
+        if (instance === this) instance = null
         super.onDestroy()
     }
 
@@ -372,5 +351,13 @@ class TimingAccessibilityService : AccessibilityService() {
         const val ACTION_PAUSE_LOGGING = "research.llmtiming.android.PAUSE_LOGGING"
         private const val TAP_DEBOUNCE_MS = 50L
         private const val SCROLL_DEBOUNCE_MS = 250L
+        private const val CLIP_DEBOUNCE_MS = 400L
+
+        @Volatile
+        private var instance: TimingAccessibilityService? = null
+
+        fun onCollectorUiShown() {
+            instance?.leaveForeground()
+        }
     }
 }

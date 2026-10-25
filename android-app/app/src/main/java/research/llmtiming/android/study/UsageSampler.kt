@@ -52,6 +52,7 @@ object UsageSampler {
         var screenDuration = 0L
         var lastInteractive: Long? = null
         val resumeAt = mutableMapOf<String, Long>()
+        val depth = mutableMapOf<String, Int>()
         var micro = 0
         var screenMicro = 0
         var llm = 0
@@ -61,6 +62,20 @@ object UsageSampler {
         val launchCounts = mutableMapOf<String, Int>()
         val llmDurs = mutableListOf<Long>()
         val snsDurs = mutableListOf<Long>()
+
+        fun closePackage(pkg: String, at: Long) {
+            val start = resumeAt.remove(pkg) ?: return
+            depth.remove(pkg)
+            val dur = at - start
+            if (dur > 0) {
+                if (Allowlist.contains(pkg)) llmDurs.add(dur)
+                if (ExperimentConfig.snsPackages.contains(pkg)) snsDurs.add(dur)
+            }
+            if (dur in 1 until ExperimentConfig.MICRO_USAGE_MAX_MS) {
+                micro += 1
+                if (ExperimentConfig.snsPackages.contains(pkg)) snsMicro += 1
+            }
+        }
 
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
@@ -82,31 +97,20 @@ object UsageSampler {
                 UsageEventKind.isUnlock(event.eventType) -> unlock += 1
                 UsageEventKind.isResume(event.eventType) -> {
                     val pkg = event.packageName ?: continue
-                    resumeAt[pkg] = event.timeStamp
-                    launchCounts[pkg] = (launchCounts[pkg] ?: 0) + 1
-                    if (Allowlist.contains(pkg)) llm += 1
-                    if (ExperimentConfig.snsPackages.contains(pkg)) sns += 1
+                    val next = (depth[pkg] ?: 0) + 1
+                    depth[pkg] = next
+                    if (next == 1) {
+                        resumeAt[pkg] = event.timeStamp
+                        launchCounts[pkg] = (launchCounts[pkg] ?: 0) + 1
+                        if (Allowlist.contains(pkg)) llm += 1
+                        if (ExperimentConfig.snsPackages.contains(pkg)) sns += 1
+                    }
                 }
                 UsageEventKind.isPause(event.eventType) -> {
                     val pkg = event.packageName ?: continue
-                    val start = resumeAt.remove(pkg) ?: continue
-                    val dur = event.timeStamp - start
-                    if (dur > 0) {
-                        if (Allowlist.contains(pkg)) llmDurs.add(dur)
-                        if (ExperimentConfig.snsPackages.contains(pkg)) snsDurs.add(dur)
-                    }
-                    if (dur in 1 until ExperimentConfig.MICRO_USAGE_MAX_MS) {
-                        micro += 1
-                        if (ExperimentConfig.snsPackages.contains(pkg)) snsMicro += 1
-                    }
+                    val next = (depth[pkg] ?: 0) - 1
+                    if (next <= 0) closePackage(pkg, event.timeStamp) else depth[pkg] = next
                 }
-            }
-        }
-        resumeAt.forEach { (pkg, start) ->
-            val dur = windowEndMs - start
-            if (dur > 0) {
-                if (Allowlist.contains(pkg)) llmDurs.add(dur)
-                if (ExperimentConfig.snsPackages.contains(pkg)) snsDurs.add(dur)
             }
         }
 
@@ -136,6 +140,38 @@ object UsageSampler {
             meanLlmSessionMs = mean(llmDurs),
             meanSnsSessionMs = mean(snsDurs)
         )
+    }
+
+    /**
+     * true = package currently has a resumed activity, false = last event was
+     * pause, null = usage access missing or no events in the lookback.
+     */
+    fun isPackageForeground(context: Context, packageName: String, lookbackMs: Long = 60_000L): Boolean? {
+        if (!hasUsageAccess(context)) return null
+        val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+        val now = System.currentTimeMillis()
+        val from = now - lookbackMs
+        usm.queryUsageStats(UsageStatsManager.INTERVAL_BEST, from, now)
+        val events = usm.queryEvents(from, now)
+        val event = UsageEvents.Event()
+        var depth = 0
+        var saw = false
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event)
+            if (event.packageName != packageName) continue
+            when {
+                UsageEventKind.isResume(event.eventType) -> {
+                    saw = true
+                    depth += 1
+                }
+                UsageEventKind.isPause(event.eventType) -> {
+                    saw = true
+                    if (depth > 0) depth -= 1
+                }
+            }
+        }
+        if (!saw) return null
+        return depth > 0
     }
 
     private fun mean(values: List<Long>): Long {

@@ -161,7 +161,7 @@ class MainActivity : AppCompatActivity() {
             val dao = (application as TimingApp).database.eventDao()
             val pending = dao.pendingCount()
             val total = dao.totalCount()
-            val events = dao.recent(80)
+            val events = dao.recent(80).filter { it.module == EventEntity.MODULE_LLM }
             val fingerprint = events.joinToString { "${it.id}:${it.uploaded}" }
             binding.labelLogSummary.text = getString(R.string.log_summary, total, pending)
             val rows = events.map { it.toTimingEvent() }

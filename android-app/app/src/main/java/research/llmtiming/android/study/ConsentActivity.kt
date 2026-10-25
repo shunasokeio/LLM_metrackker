@@ -3,6 +3,8 @@ package research.llmtiming.android.study
 import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import research.llmtiming.android.Prefs
 import research.llmtiming.android.databinding.ActivityConsentBinding
 
@@ -12,6 +14,7 @@ class ConsentActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!AuthSession.requireUserOrLogin(this)) return
         if (Prefs.hasConsented(this) && Prefs.participantId(this).isNotBlank()) {
             startActivity(Intent(this, HubActivity::class.java))
             finish()
@@ -27,13 +30,19 @@ class ConsentActivity : AppCompatActivity() {
             } else {
                 val id = binding.inputParticipant.text?.toString()?.trim().orEmpty()
                     .ifBlank { "TEST01" }
-                if (!Prefs.isParticipantLocked(this)) {
-                    Prefs.setParticipantId(this, id)
-                }
+                Prefs.setStudyCode(this, id)
                 Prefs.setConsented(this, true)
                 StudyLog.record(this, module = "system", eventType = "consent_accepted", note = ExperimentConfig.STUDY_ID)
-                startActivity(Intent(this, HubActivity::class.java))
-                finish()
+                lifecycleScope.launch {
+                    try {
+                        AuthSession.validTokens(this@ConsentActivity)?.let {
+                            AuthSession.saveSession(this@ConsentActivity, it)
+                        }
+                    } catch (_: Exception) {
+                    }
+                    startActivity(Intent(this@ConsentActivity, HubActivity::class.java))
+                    finish()
+                }
             }
         }
     }
@@ -57,8 +66,8 @@ class ConsentActivity : AppCompatActivity() {
             getString(research.llmtiming.android.R.string.consent_accept)
         }
         binding.inputParticipant.visibility = if (page == 2) android.view.View.VISIBLE else android.view.View.GONE
-        if (Prefs.participantId(this).isNotBlank()) {
-            binding.inputParticipant.setText(Prefs.participantId(this))
+        if (Prefs.studyCode(this).isNotBlank()) {
+            binding.inputParticipant.setText(Prefs.studyCode(this))
         }
     }
 }

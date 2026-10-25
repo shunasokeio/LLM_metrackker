@@ -38,7 +38,7 @@ describe('android privacy constraints', () => {
     assert.ok(src.includes('OverlayPackages.isOverlay'));
     assert.ok(src.includes('Allowlist.contains(pkg)'));
     assert.ok(src.indexOf('isTypingSignal') < src.indexOf('Allowlist.contains(pkg)'));
-    assert.ok(src.includes('appPackage = sessionPkg'));
+        assert.ok(src.includes('appPackage = pkg'));
   });
 
   it('persists only the five timing fields', () => {
@@ -50,6 +50,16 @@ describe('android privacy constraints', () => {
     assert.ok(src.includes('"app_package" to appPackage'));
     assert.equal(/"text"/.test(src), false);
     assert.equal(/content/.test(src), false);
+  });
+
+  it('uploads under the signed-in user id, never anonymously', () => {
+    const src = read('app/src/main/java/research/llmtiming/android/sync/FirebaseUploader.kt');
+    const rest = read('app/src/main/java/research/llmtiming/android/sync/FirebaseRest.kt');
+    assert.equal(/signInAnonymously/.test(src), false);
+    assert.ok(src.includes('it.participantId == tokens.uid'));
+    assert.ok(src.includes('"module" to module'));
+    assert.ok(rest.includes('users/$uid/events/'));
+    assert.equal(/collection\("study"\)/.test(src), false);
   });
 
     it('does not request window content in the accessibility metadata', () => {

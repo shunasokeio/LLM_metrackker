@@ -20,7 +20,7 @@
         android:theme="@style/Theme.LLMTimingCollector">
 
         <activity
-            android:name=".study.ConsentActivity"
+            android:name=".study.LoginActivity"
             android:exported="true"
             android:launchMode="singleTop">
             <intent-filter>
@@ -28,6 +28,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".study.ConsentActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
 
         <activity
             android:name=".study.HubActivity"

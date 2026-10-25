@@ -10,27 +10,30 @@ The app is a **debug APK for sideload**. It is not intended for Play Store submi
 
 ## What is collected
 
-Firestore documents at `participants/{participant_id}/events/{auto_id}`:
+Firestore documents at `users/{uid}/events/{auto_id}`. Every row has `module` (`llm`, `phone`, `sns`, `maia2`, or `system`) and `participant_id` = Firebase user id.
 
 | Field | Value |
 |---|---|
-| `timestamp` | Wall-clock ms (from `AccessibilityEvent.getEventTime()`, converted from uptime) |
-| `event_type` | `session_start`, `session_end`, `text_change_event`, `text_delete_event`, `clipboard_copy`, `clipboard_paste`, `tap_event`, or `scroll_event` |
-| `participant_id` | Study ID entered once in the app |
+| `timestamp` | Wall-clock ms |
+| `module` | Which collector wrote the row |
+| `event_type` | e.g. `text_change_event`, `screen_on`, `tap`, `item` |
+| `participant_id` | Firebase user id |
 | `platform` | always `"android"` |
-| `app_package` | Allowlisted package that was in the foreground |
+| `app_package` | Foreground app when known; empty otherwise |
+| `n_real` / `n_report` / `duration_ms` / `note` | Optional (MAIA item number/score, session length, source tag) |
 
 ```json
 {
   "timestamp": 1700000000123,
+  "module": "llm",
   "event_type": "text_change_event",
-  "participant_id": "P001",
+  "participant_id": "FIREBASE_UID",
   "platform": "android",
   "app_package": "com.openai.chatgpt"
 }
 ```
 
-Events are written first to a local Room queue, then uploaded in batches every 15 minutes (and on session edges) when the device is online. Offline periods are buffered locally.
+Events are written first to a local Room queue, then uploaded in hourly batches (and when you tap Upload now). LLM session start/end also flush the queue. Offline periods are buffered locally. Typing events are never uploaded one-by-one.
 
 ## What is never collected
 
@@ -132,10 +135,10 @@ If the OS kills the service, the start/stop preference is kept. Re-enable the ac
 ## Firebase
 
 1. Copy `app/google-services.json.example` to `app/google-services.json` and replace it with the lab project file from Firebase Console (Android app ID `research.llmtiming.android`).
-2. Enable **Anonymous Authentication**.
+2. Enable **Email/Password** Authentication (Anonymous is not used).
 3. Deploy `firestore.rules` from this folder.
 
-Writes are create-only at `participants/{participantId}/events/{eventId}`, require `request.auth != null`, require `participant_id` to match the path, `platform == "android"`, allowed `event_type` values only, and **exactly** the five keys above. Lab exports use the Firebase Admin / Console path (bypasses client rules).
+User profiles are `users/{uid}` (`email`, `created_at`, `study_id`). All timing and questionnaire rows are create-only at `users/{uid}/events/{eventId}` with `module` (`llm` / `phone` / `sns` / `maia2` / `system`), `event_type`, `participant_id`, `platform`, `app_package`, and optional duration/scores/`note`. Sign-in and upload use HTTPS to Identity Toolkit and Firestore (no Google Play services). The phone queues locally and uploads in hourly batches (or **Upload queued events now**). Lab exports use the Firebase Admin / Console path (bypasses client rules).
 
 Do not commit a real `google-services.json`.
 

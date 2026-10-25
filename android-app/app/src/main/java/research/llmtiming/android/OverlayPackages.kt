@@ -21,10 +21,19 @@ object OverlayPackages {
         "com.menny.android.anysoftkeyboard"
     )
 
+    fun isKeyboard(packageName: String, imePackages: Set<String> = emptySet()): Boolean {
+        if (Allowlist.contains(packageName)) return false
+        if (packageName in imePackages) return true
+        return packageName.contains("inputmethod") ||
+            packageName.contains("honeyboard") ||
+            packageName.contains("swiftkey") ||
+            packageName.contains("anysoftkeyboard")
+    }
+
     fun isOverlay(packageName: String, imePackages: Set<String> = emptySet()): Boolean {
         if (Allowlist.contains(packageName)) return false
         if (packageName in known) return true
-        if (packageName in imePackages) return true
+        if (isKeyboard(packageName, imePackages)) return true
         return false
     }
 }

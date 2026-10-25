@@ -1,28 +1,36 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /participants/{participantId}/events/{eventId} {
-      allow create: if request.auth != null
-        && request.resource.data.participant_id == participantId
-        && request.resource.data.platform == "android"
-        && request.resource.data.event_type in [
-          "session_start",
-          "session_end",
-          "text_change_event",
-          "text_delete_event",
-          "clipboard_copy",
-          "clipboard_paste",
-          "tap_event",
-          "scroll_event"
-        ]
-        && request.resource.data.keys().hasOnly([
-          "timestamp",
-          "event_type",
-          "participant_id",
-          "platform",
-          "app_package"
-        ]);
-      allow read, update, delete: if false;
+    match /users/{uid} {
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(["email", "created_at", "study_id"]);
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow delete: if false;
+
+      match /events/{eventId} {
+        allow create: if request.auth != null
+          && request.auth.uid == uid
+          && request.resource.data.participant_id == uid
+          && request.resource.data.platform == "android"
+          && request.resource.data.module in ["llm", "phone", "sns", "maia2", "system"]
+          && request.resource.data.event_type is string
+          && request.resource.data.event_type.size() > 0
+          && request.resource.data.event_type.size() < 40
+          && request.resource.data.keys().hasOnly([
+            "timestamp",
+            "module",
+            "event_type",
+            "participant_id",
+            "platform",
+            "app_package",
+            "n_real",
+            "n_report",
+            "duration_ms",
+            "note"
+          ]);
+        allow read, update, delete: if false;
+      }
     }
   }
 }

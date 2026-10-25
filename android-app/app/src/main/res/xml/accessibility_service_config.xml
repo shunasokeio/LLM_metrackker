@@ -1,26 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  packageNames is omitted on purpose. If it is set, the OS never delivers
-  TYPE_WINDOW_STATE_CHANGED for Home/Settings/other apps, so session_end
-  cannot fire when a target app is backgrounded.
+  packageNames is omitted on purpose so window-state events still arrive for
+  Home and other apps (needed to attribute copy/paste/delete).
 
   Target packages (also in Allowlist.kt / SocialAllowlist.kt):
     com.openai.chatgpt
     com.anthropic.claude
     com.google.android.apps.bard
-    plus listed social apps for tap/scroll/copy/paste timing only
+    plus listed social apps for tap/scroll timing only
 
-  onAccessibilityEvent reads event.packageName first and returns immediately
-  for anything else. It never reads text/CharSequence fields, clipboard text,
-  coordinates, or scroll offsets.
+  onAccessibilityEvent uses packageName to attribute timing. Copy, paste, and
+  backspace may be recorded for any foreground app when those hub items are on.
+  It never reads text/CharSequence fields, clipboard text, coordinates, or
+  scroll offsets.
   canRetrieveWindowContent is false so the view tree is not available.
   canRequestFilterKeyEvents is false so other key codes are never delivered.
   Backspace is inferred from integer removedCount/addedCount only.
-  Paste is inferred from a clipboard-changed callback plus addedCount; clip
-  contents are never read.
+  Copy/paste use clipboard-overlay class names, ACTION_COPY/PASTE, and
+  multi-character inserts — clip contents are never read.
 -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:accessibilityEventTypes="typeWindowStateChanged|typeViewTextChanged|typeViewTextSelectionChanged|typeViewClicked|typeViewLongClicked|typeViewScrolled"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeNotificationStateChanged|typeViewTextChanged|typeViewTextSelectionChanged|typeViewClicked|typeViewLongClicked|typeViewScrolled"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:notificationTimeout="0"
     android:accessibilityFlags="flagDefault|flagIncludeNotImportantViews"

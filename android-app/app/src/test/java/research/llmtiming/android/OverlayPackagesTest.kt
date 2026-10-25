@@ -7,6 +7,9 @@ import org.junit.Test
 class OverlayPackagesTest {
     @Test
     fun keyboardAndSystemUiDoNotCountAsStudyApps() {
+        assertTrue(OverlayPackages.isKeyboard("com.google.android.inputmethod.latin"))
+        assertTrue(OverlayPackages.isKeyboard("com.samsung.android.honeyboard"))
+        assertFalse(OverlayPackages.isKeyboard("com.android.systemui"))
         assertTrue(OverlayPackages.isOverlay("com.google.android.inputmethod.latin"))
         assertTrue(OverlayPackages.isOverlay("com.samsung.android.honeyboard"))
         assertTrue(OverlayPackages.isOverlay("com.android.systemui"))

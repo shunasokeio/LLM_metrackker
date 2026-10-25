@@ -1,51 +1,38 @@
 package research.llmtiming.android.sync
 
 import android.content.Context
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.SetOptions
-import kotlinx.coroutines.tasks.await
-import research.llmtiming.android.EventRecord
 import research.llmtiming.android.TimingApp
 import research.llmtiming.android.local.EventEntity
+import research.llmtiming.android.study.AuthSession
 
 class FirebaseUploader(context: Context) {
     private val app = context.applicationContext as TimingApp
-    private val auth = FirebaseAuth.getInstance()
-    private val db = FirebaseFirestore.getInstance()
 
     suspend fun uploadPending(batchSize: Int = 40): Int {
-        ensureSignedIn()
+        val tokens = AuthSession.validTokens(app) ?: return 0
         val dao = app.database.eventDao()
-        val pending = dao.pending(batchSize)
+        val pending = dao.pending(batchSize).filter { it.participantId == tokens.uid }
         if (pending.isEmpty()) return 0
-
-        val batch = db.batch()
-        for (row in pending) {
-            val record = row.toRecord()
-            val ref = db.collection("participants")
-                .document(record.participantId)
-                .collection("events")
-                .document()
-            batch.set(ref, record.toFirestoreMap(), SetOptions.merge())
-        }
-        batch.commit().await()
+        FirebaseRest.from(app).uploadEvents(tokens.idToken, tokens.uid, pending.map { it.toFirestoreMap() })
         dao.markUploaded(pending.map { it.id })
         val weekAgo = System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000
         dao.deleteUploadedOlderThan(weekAgo)
         return pending.size
     }
 
-    private suspend fun ensureSignedIn() {
-        if (auth.currentUser != null) return
-        auth.signInAnonymously().await()
+    private fun EventEntity.toFirestoreMap(): Map<String, Any> {
+        val map = mutableMapOf<String, Any>(
+            "timestamp" to timestamp,
+            "module" to module,
+            "event_type" to eventType,
+            "participant_id" to participantId,
+            "platform" to platform,
+            "app_package" to appPackage
+        )
+        if (note.isNotEmpty()) map["note"] = note
+        nReal?.let { map["n_real"] = it }
+        nReport?.let { map["n_report"] = it }
+        durationMs?.let { map["duration_ms"] = it }
+        return map
     }
-
-    private fun EventEntity.toRecord(): EventRecord = EventRecord(
-        timestamp = timestamp,
-        eventType = eventType,
-        participantId = participantId,
-        platform = platform,
-        appPackage = appPackage
-    )
 }

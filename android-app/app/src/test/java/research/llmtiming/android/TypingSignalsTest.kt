@@ -70,7 +70,7 @@ class TypingSignalsTest {
     }
 
     @Test
-    fun pasteRequiresRecentClipboardChangeAndDoesNotNeedText() {
+    fun pasteDoesNotNeedClipText() {
         assertEquals(
             EventRecord.CLIPBOARD_PASTE,
             TypingSignals.recordedEventType(
@@ -81,12 +81,31 @@ class TypingSignalsTest {
             )
         )
         assertEquals(
+            EventRecord.CLIPBOARD_PASTE,
+            TypingSignals.recordedEventType(
+                AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED,
+                removedCount = 0,
+                addedCount = 4,
+                clipboardChangedRecently = false
+            )
+        )
+        assertEquals(
             EventRecord.TEXT_CHANGE,
             TypingSignals.recordedEventType(
                 AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED,
                 removedCount = 0,
-                addedCount = 8,
+                addedCount = 1,
                 clipboardChangedRecently = false
+            )
+        )
+        assertEquals(
+            EventRecord.TEXT_CHANGE,
+            TypingSignals.recordedEventType(
+                AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED,
+                removedCount = 0,
+                addedCount = 4,
+                clipboardChangedRecently = false,
+                fromKeyboard = true
             )
         )
         assertTrue(TypingSignals.clipboardChangedRecently(20_000L, 1L))

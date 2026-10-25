@@ -10,6 +10,7 @@ import androidx.appcompat.app.AppCompatActivity
 import research.llmtiming.android.Prefs
 import research.llmtiming.android.R
 import research.llmtiming.android.databinding.ActivityMaiaBinding
+import research.llmtiming.android.sync.UploadScheduler
 
 class Maia2Activity : AppCompatActivity() {
     private lateinit var binding: ActivityMaiaBinding
@@ -119,6 +120,7 @@ class Maia2Activity : AppCompatActivity() {
         )
         Prefs.setMaiaCompleted(this, true)
         Prefs.setMaiaSummary(this, Maia2.scoreSummary(scoresByItem))
+        UploadScheduler.enqueueNow(this)
         Toast.makeText(this, getString(R.string.maia_saved, pid.ifBlank { "—" }), Toast.LENGTH_SHORT).show()
     }
 }
