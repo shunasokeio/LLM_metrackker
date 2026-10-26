@@ -10,6 +10,7 @@ class FirebaseUploader(context: Context) {
     private val app = context.applicationContext as TimingApp
 
     suspend fun uploadPending(batchSize: Int = 40): Int {
+        if (Prefs.isOfflineTestMode(app)) return 0
         val tokens = AuthSession.validTokens(app)
             ?: throw FirebaseRestException("UNAUTHENTICATED", "Sign in before uploading")
         Prefs.bindSignedInUser(app, tokens.uid)
@@ -20,7 +21,7 @@ class FirebaseUploader(context: Context) {
             createdAt = System.currentTimeMillis()
         )
         val dao = app.database.eventDao()
-        val pending = dao.pending(batchSize).filter { ownedBy(it, tokens.uid) }
+        val pending = dao.pendingForUser(tokens.uid, batchSize).filter { ownedBy(it, tokens.uid) }
         if (pending.isEmpty()) return 0
         FirebaseRest.from(app).uploadEvents(
             tokens.idToken,

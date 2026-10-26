@@ -20,6 +20,7 @@ object Prefs {
     private const val KEY_AUTH_ID_TOKEN = "auth_id_token"
     private const val KEY_AUTH_REFRESH = "auth_refresh_token"
     private const val KEY_AUTH_EXPIRY = "auth_expiry_ms"
+    private const val KEY_OFFLINE_TEST = "offline_test_mode"
 
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(NAME, Context.MODE_PRIVATE)
@@ -135,6 +136,24 @@ object Prefs {
     fun authExpiryMs(context: Context): Long =
         prefs(context).getLong(KEY_AUTH_EXPIRY, 0L)
 
+    fun isOfflineTestMode(context: Context): Boolean =
+        BuildConfig.DEBUG && prefs(context).getBoolean(KEY_OFFLINE_TEST, false)
+
+    fun startOfflineTest(context: Context) {
+        require(BuildConfig.DEBUG) { "Offline test mode is only available in debug builds" }
+        clearAuth(context)
+        prefs(context).edit()
+            .putBoolean(KEY_OFFLINE_TEST, true)
+            .putString(KEY_PARTICIPANT, "LOCAL-TEST")
+            .putBoolean(KEY_PARTICIPANT_LOCKED, true)
+            .putBoolean(KEY_LOGGING, false)
+            .apply()
+    }
+
+    fun stopOfflineTest(context: Context) {
+        prefs(context).edit().remove(KEY_OFFLINE_TEST).apply()
+    }
+
     fun saveAuth(
         context: Context,
         uid: String,
@@ -149,6 +168,7 @@ object Prefs {
             .putString(KEY_AUTH_ID_TOKEN, idToken)
             .putString(KEY_AUTH_REFRESH, refreshToken)
             .putLong(KEY_AUTH_EXPIRY, expiryMs)
+            .putBoolean(KEY_OFFLINE_TEST, false)
             .apply()
         bindSignedInUser(context, uid)
     }

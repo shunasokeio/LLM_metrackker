@@ -80,6 +80,8 @@
     <string name="login_title">Start</string>
     <string name="login_body">No email. Firebase creates a random ID on this phone so events can be written without your name. Do not tap Log out if you want the same ID later.</string>
     <string name="login_sign_in">Continue anonymously</string>
+    <string name="login_offline_test">Continue with local testing</string>
+    <string name="upload_offline_test">Upload unavailable in local testing</string>
     <string name="login_log_out">Log out</string>
     <string name="login_required">Start the anonymous session before recording</string>
     <string name="login_anonymous_off">Enable Anonymous in Firebase Authentication → Sign-in method.</string>
@@ -105,7 +107,11 @@
     <string name="hub_battery_restricted">optimized (may pause recording)</string>
     <string name="hub_window_label">Last 30 minutes</string>
     <string name="hub_window_summary">%1$d events in the last 30 min · %2$d waiting to upload · updated %3$s</string>
+    <string name="hub_window_summary_local">%1$d local events in the last 30 min · updated %2$s</string>
     <string name="hub_event_log_heading">Recorded rows</string>
+    <string name="hub_export_rows">Export rows</string>
+    <string name="hub_export_done">Saved %1$d rows</string>
+    <string name="hub_export_failed">Could not save rows</string>
     <string name="hub_event_log_empty">No rows yet. Turn on Start recording, use ChatGPT or a listed app, then return here.</string>
     <string name="hub_event_log_line">%1$s  %2$s  %3$s  %4$s</string>
     <string name="hub_events_heading">Events</string>

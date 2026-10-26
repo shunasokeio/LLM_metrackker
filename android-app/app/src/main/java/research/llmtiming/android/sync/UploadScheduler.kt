@@ -1,6 +1,7 @@
 package research.llmtiming.android.sync
 
 import android.content.Context
+import research.llmtiming.android.Prefs
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
@@ -29,6 +30,7 @@ object UploadScheduler {
     }
 
     fun enqueueNow(context: Context) {
+        if (Prefs.isOfflineTestMode(context)) return
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()

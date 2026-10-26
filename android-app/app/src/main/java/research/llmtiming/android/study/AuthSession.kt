@@ -9,9 +9,11 @@ import research.llmtiming.android.sync.FirebaseRest
 
 object AuthSession {
     fun isSignedIn(context: Context): Boolean =
-        Prefs.authUid(context).isNotBlank() && Prefs.authRefreshToken(context).isNotBlank()
+        Prefs.isOfflineTestMode(context) ||
+            (Prefs.authUid(context).isNotBlank() && Prefs.authRefreshToken(context).isNotBlank())
 
     fun accountLabel(context: Context): String {
+        if (Prefs.isOfflineTestMode(context)) return "Local test"
         val uid = Prefs.authUid(context)
         if (uid.isBlank()) return "—"
         return "anonymous ${uid.take(8)}"
@@ -60,6 +62,7 @@ object AuthSession {
         if (Prefs.hasConsented(context)) HubActivity::class.java else ConsentActivity::class.java
 
     fun requireUserOrLogin(activity: android.app.Activity): Boolean {
+        if (Prefs.isOfflineTestMode(activity)) return true
         if (isSignedIn(activity)) {
             Prefs.bindSignedInUser(activity, Prefs.authUid(activity))
             return true
@@ -74,6 +77,7 @@ object AuthSession {
 
     fun signOut(context: Context) {
         Prefs.setLoggingEnabled(context, false)
+        Prefs.stopOfflineTest(context)
         Prefs.clearAuth(context)
         context.sendBroadcast(
             Intent(TimingAccessibilityService.ACTION_PAUSE_LOGGING).setPackage(context.packageName)

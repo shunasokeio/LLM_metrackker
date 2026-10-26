@@ -4,7 +4,9 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.util.JsonWriter
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -26,10 +28,36 @@ import research.llmtiming.android.databinding.ItemCollectRowBinding
 import research.llmtiming.android.local.EventEntity
 import research.llmtiming.android.local.EventLive
 import research.llmtiming.android.sync.FirebaseUploader
+import java.io.OutputStreamWriter
 
 class HubActivity : AppCompatActivity() {
     private lateinit var binding: ActivityHubBinding
     private val refreshLock = Mutex()
+    private val exportRows = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        lifecycleScope.launch {
+            try {
+                val count = withContext(Dispatchers.IO) {
+                    val stream = contentResolver.openOutputStream(uri)
+                        ?: error("Cannot open selected file")
+                    stream.use { output ->
+                        JsonWriter(OutputStreamWriter(output, Charsets.UTF_8)).use { writer ->
+                            writeRows(writer)
+                        }
+                    }
+                }
+                Toast.makeText(this@HubActivity, getString(R.string.hub_export_done, count), Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this@HubActivity,
+                    e.localizedMessage ?: getString(R.string.hub_export_failed),
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -47,6 +75,14 @@ class HubActivity : AppCompatActivity() {
             startActivity(Intent(this, Maia2Activity::class.java))
         }
         binding.buttonUploadNow.setOnClickListener { uploadNow() }
+        binding.buttonExportRows.setOnClickListener {
+            val date = android.text.format.DateFormat.format("yyyy-MM-dd_HH-mm", System.currentTimeMillis())
+            exportRows.launch("timing-events-$date.json")
+        }
+        if (Prefs.isOfflineTestMode(this)) {
+            binding.buttonUploadNow.isEnabled = false
+            binding.buttonUploadNow.setText(R.string.upload_offline_test)
+        }
         binding.buttonResetData.setOnClickListener { confirmResetData() }
         binding.buttonLogOut.setOnClickListener { AuthSession.signOut(this) }
         binding.switchLogging.setOnCheckedChangeListener { _, checked -> onLoggingToggled(checked) }
@@ -199,18 +235,16 @@ class HubActivity : AppCompatActivity() {
                 withContext(Dispatchers.IO) { UsageRecorder.ingest(this@HubActivity) }
             }
             val persisted = withContext(Dispatchers.IO) { db.eventDao().since(since) }
-            val pending = withContext(Dispatchers.IO) { db.eventDao().pendingCount() }
-            binding.labelLlmUpload.text = getString(
-                R.string.hub_window_summary,
-                persisted.size,
-                pending,
-                android.text.format.DateFormat.format("HH:mm:ss", now)
-            )
+            val updatedAt = android.text.format.DateFormat.format("HH:mm:ss", now)
+            binding.labelLlmUpload.text = if (Prefs.isOfflineTestMode(this)) {
+                getString(R.string.hub_window_summary_local, persisted.size, updatedAt)
+            } else {
+                val pending = withContext(Dispatchers.IO) { db.eventDao().pendingCount() }
+                getString(R.string.hub_window_summary, persisted.size, pending, updatedAt)
+            }
             val log = formatEventLog(persisted, now)
             if (binding.labelEventLog.text.toString() != log) {
-                val y = binding.scrollEventLog.scrollY
                 binding.labelEventLog.text = log
-                binding.scrollEventLog.post { binding.scrollEventLog.scrollTo(0, y) }
             }
         } finally {
             refreshLock.unlock()
@@ -250,6 +284,39 @@ class HubActivity : AppCompatActivity() {
                 app
             )
         }
+    }
+
+    private suspend fun writeRows(writer: JsonWriter): Int {
+        val dao = (application as TimingApp).database.eventDao()
+        val maxId = dao.latestId()
+        var afterId = 0L
+        var count = 0
+        writer.beginArray()
+        while (afterId < maxId) {
+            val rows = dao.exportPage(afterId, maxId, 500)
+            if (rows.isEmpty()) break
+            for (row in rows) {
+                writer.beginObject()
+                writer.name("id").value(row.id)
+                writer.name("timestamp").value(row.timestamp)
+                writer.name("module").value(row.module)
+                writer.name("event_type").value(row.eventType)
+                writer.name("participant_id").value(row.participantId)
+                writer.name("study_id").value(row.studyId)
+                writer.name("platform").value(row.platform)
+                writer.name("app_package").value(row.appPackage)
+                row.nReal?.let { writer.name("n_real").value(it) }
+                row.nReport?.let { writer.name("n_report").value(it) }
+                row.durationMs?.let { writer.name("duration_ms").value(it) }
+                writer.name("note").value(row.note)
+                writer.name("uploaded").value(row.uploaded)
+                writer.endObject()
+                afterId = row.id
+                count += 1
+            }
+        }
+        writer.endArray()
+        return count
     }
 
     private fun confirmResetData() {

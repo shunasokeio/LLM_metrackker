@@ -12,6 +12,9 @@ interface EventDao {
     @Query("SELECT * FROM events WHERE uploaded = 0 ORDER BY id ASC LIMIT :limit")
     suspend fun pending(limit: Int): List<EventEntity>
 
+    @Query("SELECT * FROM events WHERE uploaded = 0 AND (participantId = :uid OR participantId = '' OR participantId = 'UNSET') ORDER BY id ASC LIMIT :limit")
+    suspend fun pendingForUser(uid: String, limit: Int): List<EventEntity>
+
     @Query("UPDATE events SET uploaded = 1 WHERE id IN (:ids)")
     suspend fun markUploaded(ids: List<Long>)
 
@@ -29,6 +32,12 @@ interface EventDao {
 
     @Query("SELECT * FROM events WHERE timestamp >= :since ORDER BY timestamp ASC, id ASC")
     suspend fun since(since: Long): List<EventEntity>
+
+    @Query("SELECT COALESCE(MAX(id), 0) FROM events")
+    suspend fun latestId(): Long
+
+    @Query("SELECT * FROM events WHERE id > :afterId AND id <= :maxId ORDER BY id ASC LIMIT :limit")
+    suspend fun exportPage(afterId: Long, maxId: Long, limit: Int): List<EventEntity>
 
     @Query("SELECT COUNT(*) FROM events WHERE module = :module AND eventType = :eventType AND timestamp >= :since")
     suspend fun countSince(module: String, eventType: String, since: Long): Int

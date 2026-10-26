@@ -71,6 +71,14 @@ The accessibility metadata does **not** set `android:packageNames` to those IDs.
 
 ## Participant setup
 
+For local device testing without Firebase, the debug APK login screen offers
+**Continue with local testing**. It uses participant ID `LOCAL-TEST` and stores
+events on the phone. Consent, permissions, collection switches, the event log,
+and MAIA can be tested. Use **Export rows** on the hub to save the full local
+event database as JSON through the Android file picker; upload is disabled.
+This option is absent from release
+builds and does not test Firebase login, Firestore rules, or synchronization.
+
 Logging starts **paused**. Accessibility cannot be granted by a runtime dialog.
 
 ### 1. Install the debug APK (sideload)

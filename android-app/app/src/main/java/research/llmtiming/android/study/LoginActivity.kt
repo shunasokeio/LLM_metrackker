@@ -6,6 +6,8 @@ import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
+import research.llmtiming.android.BuildConfig
+import research.llmtiming.android.Prefs
 import research.llmtiming.android.R
 import research.llmtiming.android.databinding.ActivityLoginBinding
 import research.llmtiming.android.sync.FirebaseRest
@@ -23,6 +25,11 @@ class LoginActivity : AppCompatActivity() {
         binding = ActivityLoginBinding.inflate(layoutInflater)
         setContentView(binding.root)
         binding.buttonSignIn.setOnClickListener { startAnonymous() }
+        binding.buttonOffline.visibility = if (BuildConfig.DEBUG) View.VISIBLE else View.GONE
+        binding.buttonOffline.setOnClickListener {
+            Prefs.startOfflineTest(this)
+            goNext()
+        }
     }
 
     private fun startAnonymous() {
