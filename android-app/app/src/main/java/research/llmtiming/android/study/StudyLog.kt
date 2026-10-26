@@ -24,7 +24,8 @@ object StudyLog {
         note: String = "",
         timestamp: Long = System.currentTimeMillis()
     ) {
-        val pid = Prefs.participantId(context).ifBlank { "UNSET" }
+        val pid = Prefs.participantId(context).ifBlank { Prefs.authUid(context) }
+        if (pid.isBlank()) return
         val ts = timestamp
         scope.launch {
             (context.applicationContext as TimingApp).database.eventDao().insert(
@@ -33,6 +34,7 @@ object StudyLog {
                     module = module,
                     eventType = eventType,
                     participantId = pid,
+                    studyId = Prefs.ensureStudyId(context),
                     platform = EventRecord.PLATFORM,
                     appPackage = packageName,
                     nReal = nReal,

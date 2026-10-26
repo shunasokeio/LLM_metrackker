@@ -69,7 +69,25 @@ function pairSessions(events) {
 
   for (const event of events) {
     const key = keyOf(event);
-    if (event.event_type === 'session_start' || event.event_type === 'app_open') {
+    if (event.event_type === 'app_open') {
+      for (const current of open.values()) {
+        current.session_end = event.timestamp;
+        sessions.push(current);
+      }
+      open.clear();
+      open.set(key, {
+        participant_id: event.participant_id,
+        platform: event.platform || 'android',
+        app_package: event.app_package,
+        session_start: event.timestamp,
+        text_change_events: [],
+        text_delete_events: [],
+        clipboard_copy_events: [],
+        clipboard_paste_events: [],
+        tap_events: [],
+        scroll_events: []
+      });
+    } else if (event.event_type === 'session_start') {
       open.set(key, {
         participant_id: event.participant_id,
         platform: event.platform || 'android',

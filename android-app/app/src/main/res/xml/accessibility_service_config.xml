@@ -14,6 +14,7 @@
   It never reads text/CharSequence fields, clipboard text, coordinates, or
   scroll offsets.
   canRetrieveWindowContent is false so the view tree is not available.
+  flagRetrieveInteractiveWindows is for window id/type/active only, not content.
   canRequestFilterKeyEvents is false so other key codes are never delivered.
   Backspace is inferred from integer removedCount/addedCount only.
   Copy/paste use clipboard-overlay class names, ACTION_COPY/PASTE, and
@@ -23,7 +24,7 @@
     android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeNotificationStateChanged|typeViewTextChanged|typeViewTextSelectionChanged|typeViewClicked|typeViewLongClicked|typeViewScrolled"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:notificationTimeout="0"
-    android:accessibilityFlags="flagDefault|flagIncludeNotImportantViews"
+    android:accessibilityFlags="flagDefault|flagIncludeNotImportantViews|flagRetrieveInteractiveWindows"
     android:canRetrieveWindowContent="false"
     android:canRequestTouchExplorationMode="false"
     android:canRequestFilterKeyEvents="false"

@@ -28,9 +28,7 @@ class ConsentActivity : AppCompatActivity() {
                 page += 1
                 showPage()
             } else {
-                val id = binding.inputParticipant.text?.toString()?.trim().orEmpty()
-                    .ifBlank { "TEST01" }
-                Prefs.setStudyCode(this, id)
+                Prefs.ensureStudyId(this)
                 Prefs.setConsented(this, true)
                 StudyLog.record(this, module = "system", eventType = "consent_accepted", note = ExperimentConfig.STUDY_ID)
                 lifecycleScope.launch {

@@ -14,7 +14,7 @@ object PhoneForeground {
         imePackages: Set<String> = emptySet()
     ): String? {
         if (pkg.isBlank()) return current
-        if (pkg == selfPackage) return null
+        if (pkg == selfPackage) return current
         if (OverlayPackages.isOverlay(pkg, imePackages)) return current
         if (PhoneNoise.isHome(pkg)) return null
         return pkg

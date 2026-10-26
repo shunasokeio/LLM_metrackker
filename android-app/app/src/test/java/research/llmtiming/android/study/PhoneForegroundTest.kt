@@ -24,10 +24,10 @@ class PhoneForegroundTest {
     }
 
     @Test
-    fun homeAndCollectorClearApp() {
+    fun homeClearsAppButCollectorDoesNot() {
         val gpt = PhoneForeground.next(Allowlist.CHATGPT, null, self, ime)
         assertNull(PhoneForeground.next("com.google.android.apps.nexuslauncher", gpt, self, ime))
-        assertNull(PhoneForeground.next(self, gpt, self, ime))
+        assertEquals(gpt, PhoneForeground.next(self, gpt, self, ime))
     }
 
     @Test

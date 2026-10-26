@@ -4,10 +4,9 @@ import android.content.Context
 import research.llmtiming.android.OverlayPackages
 
 /**
- * UsageStats still powers screen/unlock sampling. app_open / app_close are
- * written by the accessibility service on real package switches — UsageEvents
- * fire per-activity (and both RESUMED and MOVE_TO_FOREGROUND), which duplicated
- * rows for a single open.
+ * UsageStats still powers screen/unlock sampling. app_open is written by the
+ * accessibility service when a package comes to focus. The next app_open is
+ * the previous session's end — no app_close row.
  */
 object UsageRecorder {
     @Suppress("UNUSED_PARAMETER")

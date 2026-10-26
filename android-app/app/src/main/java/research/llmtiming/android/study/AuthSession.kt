@@ -11,8 +11,11 @@ object AuthSession {
     fun isSignedIn(context: Context): Boolean =
         Prefs.authUid(context).isNotBlank() && Prefs.authRefreshToken(context).isNotBlank()
 
-    fun accountLabel(context: Context): String =
-        Prefs.authEmail(context).ifBlank { Prefs.authUid(context).ifBlank { "—" } }
+    fun accountLabel(context: Context): String {
+        val uid = Prefs.authUid(context)
+        if (uid.isBlank()) return "—"
+        return "anonymous ${uid.take(8)}"
+    }
 
     fun persistTokens(context: Context, tokens: AuthTokens): AuthTokens {
         val email = tokens.email.ifBlank { Prefs.authEmail(context) }
@@ -32,8 +35,7 @@ object AuthSession {
         val stored = persistTokens(context, tokens)
         FirebaseRest.from(context).upsertProfile(
             tokens = stored,
-            email = stored.email,
-            studyId = Prefs.studyCode(context),
+            studyId = Prefs.ensureStudyId(context),
             createdAt = System.currentTimeMillis()
         )
     }

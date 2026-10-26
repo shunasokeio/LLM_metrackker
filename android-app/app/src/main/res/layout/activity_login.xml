@@ -24,24 +24,6 @@
             android:text="@string/login_body"
             android:textColor="@color/muted" />
 
-        <EditText
-            android:id="@+id/inputEmail"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:hint="@string/login_email"
-            android:inputType="textEmailAddress"
-            android:importantForAutofill="yes" />
-
-        <EditText
-            android:id="@+id/inputPassword"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:hint="@string/login_password"
-            android:inputType="textPassword"
-            android:importantForAutofill="yes" />
-
         <TextView
             android:id="@+id/labelLoginError"
             android:layout_width="match_parent"
@@ -56,13 +38,5 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:text="@string/login_sign_in" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/buttonCreate"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/login_create" />
     </LinearLayout>
 </ScrollView>

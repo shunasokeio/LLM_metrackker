@@ -33,12 +33,11 @@ describe('android privacy constraints', () => {
     assert.equal(/scrollY/.test(src), false);
   });
 
-  it('filters package allowlist before closing sessions on other apps', () => {
+  it('ignores overlay packages and never reads text', () => {
     const src = read('app/src/main/java/research/llmtiming/android/TimingAccessibilityService.kt');
     assert.ok(src.includes('OverlayPackages.isOverlay'));
-    assert.ok(src.includes('Allowlist.contains(pkg)'));
-    assert.ok(src.indexOf('isTypingSignal') < src.indexOf('Allowlist.contains(pkg)'));
-        assert.ok(src.includes('appPackage = pkg'));
+    assert.ok(src.indexOf('isTypingSignal') < src.indexOf('OverlayPackages.isOverlay'));
+    assert.ok(src.includes('appPackage = pkg'));
   });
 
   it('persists only the five timing fields', () => {
@@ -52,13 +51,16 @@ describe('android privacy constraints', () => {
     assert.equal(/content/.test(src), false);
   });
 
-  it('uploads under the signed-in user id, never anonymously', () => {
+  it('uploads under an anonymous auth uid, never email', () => {
     const src = read('app/src/main/java/research/llmtiming/android/sync/FirebaseUploader.kt');
     const rest = read('app/src/main/java/research/llmtiming/android/sync/FirebaseRest.kt');
-    assert.equal(/signInAnonymously/.test(src), false);
-    assert.ok(src.includes('it.participantId == tokens.uid'));
+    const login = read('app/src/main/java/research/llmtiming/android/study/LoginActivity.kt');
+    assert.ok(login.includes('signInAnonymous'));
+    assert.ok(src.includes('ownedBy(it, tokens.uid)'));
     assert.ok(src.includes('"module" to module'));
+    assert.ok(src.includes('"study_id" to'));
     assert.ok(rest.includes('users/$uid/events/'));
+    assert.equal(/"email" to email/.test(rest), false);
     assert.equal(/collection\("study"\)/.test(src), false);
   });
 

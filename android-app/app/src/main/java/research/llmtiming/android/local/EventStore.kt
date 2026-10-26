@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import research.llmtiming.android.EventRecord
+import research.llmtiming.android.Prefs
 import research.llmtiming.android.TimingApp
 
 class EventStore(context: Context) {
@@ -21,6 +22,7 @@ class EventStore(context: Context) {
                     module = EventEntity.MODULE_LLM,
                     eventType = record.eventType,
                     participantId = record.participantId,
+                    studyId = Prefs.ensureStudyId(app),
                     platform = record.platform,
                     appPackage = record.appPackage,
                     durationMs = durationMs,

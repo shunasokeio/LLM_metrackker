@@ -34,11 +34,16 @@ class FirebaseRest(
         }
     }
 
-    suspend fun signUp(email: String, password: String): AuthTokens =
-        passwordAuth("signUp", email, password)
-
-    suspend fun signIn(email: String, password: String): AuthTokens =
-        passwordAuth("signInWithPassword", email, password)
+    suspend fun signInAnonymous(): AuthTokens = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("returnSecureToken", true).toString()
+        val raw = http(
+            method = "POST",
+            url = "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=$apiKey",
+            body = payload,
+            contentType = "application/json"
+        )
+        FirebaseCodec.parseAuth(raw)
+    }
 
     suspend fun refresh(refreshToken: String): AuthTokens = withContext(Dispatchers.IO) {
         val body = "grant_type=refresh_token&refresh_token=${urlEncode(refreshToken)}"
@@ -53,16 +58,15 @@ class FirebaseRest(
 
     suspend fun upsertProfile(
         tokens: AuthTokens,
-        email: String,
         studyId: String,
         createdAt: Long
     ) = withContext(Dispatchers.IO) {
         val path = "users/${tokens.uid}"
         val existing = getDocument(tokens.idToken, path)
         val fields = if (existing != null) {
-            mapOf("email" to email, "study_id" to studyId)
+            mapOf("study_id" to studyId)
         } else {
-            mapOf("email" to email, "created_at" to createdAt, "study_id" to studyId)
+            mapOf("created_at" to createdAt, "study_id" to studyId)
         }
         patchDocument(tokens.idToken, path, fields)
     }
@@ -93,22 +97,6 @@ class FirebaseRest(
             if (!raw.contains("\"writeResults\"")) {
                 throw FirebaseRestException("UPLOAD_FAILED", raw.ifBlank { "Upload failed" })
             }
-        }
-
-    private suspend fun passwordAuth(path: String, email: String, password: String): AuthTokens =
-        withContext(Dispatchers.IO) {
-            val payload = JSONObject()
-                .put("email", email)
-                .put("password", password)
-                .put("returnSecureToken", true)
-                .toString()
-            val raw = http(
-                method = "POST",
-                url = "https://identitytoolkit.googleapis.com/v1/accounts:$path?key=$apiKey",
-                body = payload,
-                contentType = "application/json"
-            )
-            FirebaseCodec.parseAuth(raw)
         }
 
     private fun getDocument(idToken: String, path: String): JSONObject? {

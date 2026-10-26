@@ -51,6 +51,15 @@ object Prefs {
     fun studyCode(context: Context): String =
         prefs(context).getString(KEY_STUDY_CODE, "") ?: ""
 
+    fun studyId(context: Context): String =
+        research.llmtiming.android.study.ExperimentConfig.STUDY_ID
+
+    fun ensureStudyId(context: Context): String {
+        val id = studyId(context)
+        if (studyCode(context) != id) setStudyCode(context, id)
+        return id
+    }
+
     fun setStudyCode(context: Context, code: String) {
         prefs(context).edit().putString(KEY_STUDY_CODE, code.trim()).apply()
     }

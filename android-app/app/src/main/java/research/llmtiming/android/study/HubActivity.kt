@@ -17,7 +17,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import research.llmtiming.android.CollectItem
 import research.llmtiming.android.DeviceStatus
-import research.llmtiming.android.EventRecord
 import research.llmtiming.android.Prefs
 import research.llmtiming.android.R
 import research.llmtiming.android.TimingAccessibilityService
@@ -26,7 +25,7 @@ import research.llmtiming.android.databinding.ActivityHubBinding
 import research.llmtiming.android.databinding.ItemCollectRowBinding
 import research.llmtiming.android.local.EventEntity
 import research.llmtiming.android.local.EventLive
-import research.llmtiming.android.sync.UploadScheduler
+import research.llmtiming.android.sync.FirebaseUploader
 
 class HubActivity : AppCompatActivity() {
     private lateinit var binding: ActivityHubBinding
@@ -37,7 +36,6 @@ class HubActivity : AppCompatActivity() {
         if (!AuthSession.requireUserOrLogin(this)) return
         binding = ActivityHubBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        binding.labelStudyTitle.text = ExperimentConfig.STUDY_TITLE
         binding.buttonUsageAccess.setOnClickListener {
             startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
         }
@@ -48,10 +46,7 @@ class HubActivity : AppCompatActivity() {
         binding.buttonMaia.setOnClickListener {
             startActivity(Intent(this, Maia2Activity::class.java))
         }
-        binding.buttonUploadNow.setOnClickListener {
-            UploadScheduler.enqueueNow(this)
-            Toast.makeText(this, R.string.upload_queued, Toast.LENGTH_SHORT).show()
-        }
+        binding.buttonUploadNow.setOnClickListener { uploadNow() }
         binding.buttonResetData.setOnClickListener { confirmResetData() }
         binding.buttonLogOut.setOnClickListener { AuthSession.signOut(this) }
         binding.switchLogging.setOnCheckedChangeListener { _, checked -> onLoggingToggled(checked) }
@@ -69,6 +64,33 @@ class HubActivity : AppCompatActivity() {
         super.onResume()
         TimingAccessibilityService.onCollectorUiShown()
         if (::binding.isInitialized) lifecycleScope.launch { refresh() }
+    }
+
+    private fun uploadNow() {
+        lifecycleScope.launch {
+            try {
+                var total = 0
+                while (total < 8_000) {
+                    val n = withContext(Dispatchers.IO) {
+                        FirebaseUploader(this@HubActivity).uploadPending()
+                    }
+                    if (n == 0) break
+                    total += n
+                }
+                Toast.makeText(
+                    this@HubActivity,
+                    getString(R.string.upload_done, total),
+                    Toast.LENGTH_LONG
+                ).show()
+                refreshNow()
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this@HubActivity,
+                    e.localizedMessage ?: getString(R.string.upload_failed),
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
     }
 
     private fun onLoggingToggled(checked: Boolean) {
@@ -106,16 +128,12 @@ class HubActivity : AppCompatActivity() {
     }
 
     private fun collectRows(): List<Pair<ItemCollectRowBinding, CollectItem>> = listOf(
-        binding.rowPhoneScreen to CollectItem.PHONE_SCREEN,
-        binding.rowPhoneMicro to CollectItem.PHONE_MICRO,
-        binding.rowPhoneTopApp to CollectItem.PHONE_TOP_APP,
-        binding.rowPhoneTypo to CollectItem.PHONE_TYPO,
-        binding.rowPhoneCopy to CollectItem.PHONE_COPY_PASTE,
-        binding.rowAiFreq to CollectItem.AI_PROMPT_FREQ,
-        binding.rowAiLength to CollectItem.AI_PROMPT_LEN,
-        binding.rowAiLatency to CollectItem.AI_LATENCY,
-        binding.rowSnsTaps to CollectItem.SNS_TAPS,
-        binding.rowSnsScrolls to CollectItem.SNS_SCROLLS
+        binding.rowAppOpen to CollectItem.APP_OPEN,
+        binding.rowScreen to CollectItem.SCREEN,
+        binding.rowText to CollectItem.TEXT,
+        binding.rowCopyPaste to CollectItem.COPY_PASTE,
+        binding.rowClicks to CollectItem.CLICKS,
+        binding.rowScrolls to CollectItem.SCROLLS
     )
 
     private fun onCollectToggled(item: CollectItem, checked: Boolean, row: ItemCollectRowBinding) {
@@ -218,12 +236,7 @@ class HubActivity : AppCompatActivity() {
             consider(row.timestamp, row.module, row.eventType, row.appPackage)
         }
         for (event in live) {
-            val module = when (event.eventType) {
-                EventRecord.TEXT_DELETE,
-                EventRecord.CLIPBOARD_COPY,
-                EventRecord.CLIPBOARD_PASTE -> EventEntity.MODULE_PHONE
-                else -> EventEntity.MODULE_LLM
-            }
+            val module = EventEntity.MODULE_PHONE
             consider(event.timestamp, module, event.eventType, event.appPackage)
         }
         if (rows.isEmpty()) return getString(R.string.hub_event_log_empty)

@@ -17,13 +17,6 @@
         android:padding="20dp">
 
         <TextView
-            android:id="@+id/labelStudyTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textAppearance="@style/TextAppearance.Material3.HeadlineSmall"
-            android:textStyle="bold" />
-
-        <TextView
             android:id="@+id/labelParticipant"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -198,17 +191,10 @@
                 android:ellipsize="end" />
         </LinearLayout>
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/hub_llm_heading"
-            android:textAppearance="@style/TextAppearance.Material3.TitleMedium" />
-
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="24dp"
             app:cardCornerRadius="12dp"
             app:cardElevation="1dp">
 
@@ -218,123 +204,28 @@
                 android:orientation="vertical"
                 android:padding="16dp">
 
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/hub_llm_apps"
-                    android:textColor="@color/muted" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/hub_window_label"
-                    android:textColor="@color/muted"
-                    android:textSize="12sp" />
-
                 <include
-                    android:id="@+id/rowAiFreq"
+                    android:id="@+id/rowAppOpen"
                     layout="@layout/item_collect_row" />
 
                 <include
-                    android:id="@+id/rowAiLength"
+                    android:id="@+id/rowScreen"
                     layout="@layout/item_collect_row" />
 
                 <include
-                    android:id="@+id/rowAiLatency"
-                    layout="@layout/item_collect_row" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/hub_phone_heading"
-            android:textAppearance="@style/TextAppearance.Material3.TitleMedium" />
-
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            app:cardCornerRadius="12dp"
-            app:cardElevation="1dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/hub_window_label"
-                    android:textColor="@color/muted"
-                    android:textSize="12sp" />
-
-                <include
-                    android:id="@+id/rowPhoneScreen"
+                    android:id="@+id/rowText"
                     layout="@layout/item_collect_row" />
 
                 <include
-                    android:id="@+id/rowPhoneMicro"
+                    android:id="@+id/rowCopyPaste"
                     layout="@layout/item_collect_row" />
 
                 <include
-                    android:id="@+id/rowPhoneTopApp"
+                    android:id="@+id/rowClicks"
                     layout="@layout/item_collect_row" />
 
                 <include
-                    android:id="@+id/rowPhoneTypo"
-                    layout="@layout/item_collect_row" />
-
-                <include
-                    android:id="@+id/rowPhoneCopy"
-                    layout="@layout/item_collect_row" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/hub_sns_heading"
-            android:textAppearance="@style/TextAppearance.Material3.TitleMedium" />
-
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            app:cardCornerRadius="12dp"
-            app:cardElevation="1dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/hub_sns_apps"
-                    android:textColor="@color/muted" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/hub_window_label"
-                    android:textColor="@color/muted"
-                    android:textSize="12sp" />
-
-                <include
-                    android:id="@+id/rowSnsTaps"
-                    layout="@layout/item_collect_row" />
-
-                <include
-                    android:id="@+id/rowSnsScrolls"
+                    android:id="@+id/rowScrolls"
                     layout="@layout/item_collect_row" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

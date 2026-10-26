@@ -16,11 +16,7 @@ class PhoneUsageReceiver : BroadcastReceiver() {
             Intent.ACTION_USER_PRESENT -> PhoneUsageLive.UNLOCK
             else -> return
         }
-        if (!CollectFlags.active(context, CollectItem.PHONE_SCREEN) &&
-            !CollectFlags.active(context, CollectItem.PHONE_MICRO)
-        ) {
-            return
-        }
+        if (!CollectFlags.active(context, CollectItem.SCREEN)) return
         if (!PhoneUsageLive.record(type)) return
         StudyLog.record(context, module = "phone", eventType = type, note = "broadcast")
     }

@@ -11,6 +11,7 @@ data class EventEntity(
     val module: String = MODULE_LLM,
     val eventType: String,
     val participantId: String,
+    val studyId: String = "",
     val platform: String = EventRecord.PLATFORM,
     val appPackage: String = "",
     val nReal: Long? = null,

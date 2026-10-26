@@ -22,22 +22,14 @@ class LoginActivity : AppCompatActivity() {
         }
         binding = ActivityLoginBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        binding.buttonSignIn.setOnClickListener { submit(create = false) }
-        binding.buttonCreate.setOnClickListener { submit(create = true) }
+        binding.buttonSignIn.setOnClickListener { startAnonymous() }
     }
 
-    private fun submit(create: Boolean) {
-        val email = binding.inputEmail.text?.toString()?.trim().orEmpty()
-        val password = binding.inputPassword.text?.toString().orEmpty()
-        if (email.isEmpty() || password.length < 6) {
-            showError(getString(R.string.login_need_fields))
-            return
-        }
+    private fun startAnonymous() {
         setBusy(true)
         lifecycleScope.launch {
             try {
-                val rest = FirebaseRest.from(this@LoginActivity)
-                val tokens = if (create) rest.signUp(email, password) else rest.signIn(email, password)
+                val tokens = FirebaseRest.from(this@LoginActivity).signInAnonymous()
                 AuthSession.saveSession(this@LoginActivity, tokens)
                 goNext()
             } catch (e: Exception) {
@@ -56,7 +48,6 @@ class LoginActivity : AppCompatActivity() {
     private fun setBusy(busy: Boolean) {
         if (!::binding.isInitialized) return
         binding.buttonSignIn.isEnabled = !busy
-        binding.buttonCreate.isEnabled = !busy
     }
 
     private fun showError(message: String) {
@@ -67,12 +58,7 @@ class LoginActivity : AppCompatActivity() {
     private fun authMessage(error: Exception): String {
         val code = (error as? FirebaseRestException)?.code ?: ""
         return when {
-            code == "EMAIL_EXISTS" -> getString(R.string.login_email_in_use)
-            code == "EMAIL_NOT_FOUND" || code == "INVALID_PASSWORD" ||
-                code == "INVALID_LOGIN_CREDENTIALS" -> getString(R.string.login_bad_credentials)
-            code == "INVALID_EMAIL" -> getString(R.string.login_bad_email)
-            code.startsWith("WEAK_PASSWORD") -> getString(R.string.login_need_fields)
-            code == "OPERATION_NOT_ALLOWED" -> getString(R.string.login_email_off)
+            code == "OPERATION_NOT_ALLOWED" -> getString(R.string.login_anonymous_off)
             code == "NETWORK" -> getString(R.string.login_network)
             else -> error.localizedMessage ?: getString(R.string.login_failed)
         }

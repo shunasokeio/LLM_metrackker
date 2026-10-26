@@ -13,14 +13,14 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.inputmethod.InputMethodManager
 import research.llmtiming.android.local.EventEntity
 import research.llmtiming.android.local.EventLive
-import research.llmtiming.android.local.EventStore
 import research.llmtiming.android.study.AppOpenTracker
 import research.llmtiming.android.study.InteractionLive
 import research.llmtiming.android.study.PhoneForeground
 import research.llmtiming.android.study.StudyLog
+import research.llmtiming.android.study.WindowStateFilter
 
 /**
- * OS-level observer for allowlisted AI apps and social apps.
+ * OS-level observer for phone-wide timing events.
  *
  * Never reads view text, clipboard text, screenshots, coordinates, or window
  * content. The metadata XML sets canRetrieveWindowContent=false.
@@ -38,7 +38,6 @@ class TimingAccessibilityService : AccessibilityService() {
     private var imePackages: Set<String> = emptySet()
     private var lastAppPkg: String? = null
     private val appOpens = AppOpenTracker()
-    private lateinit var store: EventStore
     private var clipboardManager: ClipboardManager? = null
 
     private val screenOffReceiver = object : BroadcastReceiver() {
@@ -54,7 +53,6 @@ class TimingAccessibilityService : AccessibilityService() {
     }
 
     override fun onServiceConnected() {
-        store = EventStore.get(this)
         imePackages = installedImePackages()
         serviceInfo = serviceInfo.apply {
             eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or
@@ -65,7 +63,9 @@ class TimingAccessibilityService : AccessibilityService() {
                 AccessibilityEvent.TYPE_VIEW_CLICKED or
                 AccessibilityEvent.TYPE_VIEW_LONG_CLICKED or
                 AccessibilityEvent.TYPE_VIEW_SCROLLED
-            flags = flags or AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS
+            flags = flags or
+                AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS or
+                AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
             notificationTimeout = 0
         }
         clipboardManager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -104,8 +104,15 @@ class TimingAccessibilityService : AccessibilityService() {
         if (CopySignals.isPasteAction(event.action)) {
             recordPaste()
         }
-        if (!CopySignals.isClipboardUi(pkg, className)) {
-            applyForeground(PhoneForeground.next(pkg, lastAppPkg, packageName, imePackages), at)
+        val next = PhoneForeground.next(pkg, lastAppPkg, packageName, imePackages)
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+            !CopySignals.isClipboardUi(pkg, className)
+        ) {
+            if (WindowStateFilter.shouldRecord(event.windowId, windowSnapshots())) {
+                applyForeground(next, at)
+            }
+        } else if (next != null) {
+            lastAppPkg = next
         }
 
         // Soft keyboards often emit TEXT_CHANGED with the IME package.
@@ -146,8 +153,7 @@ class TimingAccessibilityService : AccessibilityService() {
         // key code. Accidental content capture in a future edit of this
         // line is the highest-risk bug in this codebase.
         val eventPkg = event.packageName?.toString().orEmpty()
-        val pkg = PhoneForeground.attribute(eventPkg, lastAppPkg, imePackages) ?: return
-        if (pkg == packageName) return
+        val pkg = recordedApp(eventPkg) ?: return
         val timestamp = wallClock(event)
         val fromKeyboard = OverlayPackages.isKeyboard(eventPkg, imePackages)
         val recordedType = TypingSignals.recordedEventType(
@@ -159,7 +165,7 @@ class TimingAccessibilityService : AccessibilityService() {
         )
         when (recordedType) {
             EventRecord.TEXT_DELETE -> {
-                if (!CollectFlags.active(this, CollectItem.PHONE_TYPO)) return
+                if (!CollectFlags.active(this, CollectItem.TEXT)) return
                 if (timestamp - lastDeleteTimestamp < 40) return
                 lastDeleteTimestamp = timestamp
                 persistPhone(EventRecord.TEXT_DELETE, pkg, timestamp)
@@ -168,17 +174,10 @@ class TimingAccessibilityService : AccessibilityService() {
                 recordPaste(pkg, timestamp)
             }
             else -> {
-                if (!Allowlist.contains(pkg) || !CollectFlags.llmTyping(this)) return
+                if (!CollectFlags.active(this, CollectItem.TEXT)) return
                 if (timestamp - lastTypingTimestamp < 40) return
                 lastTypingTimestamp = timestamp
-                enqueue(
-                    EventRecord(
-                        timestamp = timestamp,
-                        eventType = recordedType,
-                        participantId = Prefs.participantId(this),
-                        appPackage = pkg
-                    )
-                )
+                persistPhone(recordedType, pkg, timestamp)
             }
         }
     }
@@ -187,30 +186,26 @@ class TimingAccessibilityService : AccessibilityService() {
         // PRIVACY: do not read coordinates, view ids, class name, or
         // labeled controls. Package name and event time only.
         val timestamp = wallClock(event)
+        if (!CollectFlags.active(this, CollectItem.CLICKS)) return
+        val app = recordedApp(pkg) ?: return
         if (timestamp - lastTapTimestamp < TAP_DEBOUNCE_MS) return
         lastTapTimestamp = timestamp
-        when {
-            Allowlist.contains(pkg) && CollectFlags.active(this, CollectItem.AI_LATENCY) ->
-                enqueueTyped(timestamp, EventRecord.TAP, pkg)
-            SocialAllowlist.contains(pkg) && CollectFlags.active(this, CollectItem.SNS_TAPS) -> {
-                InteractionLive.record("sns", InteractionLive.TAP, timestamp)
-                StudyLog.record(this, "sns", InteractionLive.TAP, packageName = pkg, timestamp = timestamp)
-            }
+        persistPhone(EventRecord.TAP, app, timestamp)
+        if (SocialAllowlist.contains(app)) {
+            InteractionLive.record("sns", InteractionLive.TAP, timestamp)
         }
     }
 
     private fun recordScroll(pkg: String, event: AccessibilityEvent) {
         // PRIVACY: do not read scroll offsets or any view text.
         val timestamp = wallClock(event)
+        if (!CollectFlags.active(this, CollectItem.SCROLLS)) return
+        val app = recordedApp(pkg) ?: return
         if (timestamp - lastScrollTimestamp < SCROLL_DEBOUNCE_MS) return
         lastScrollTimestamp = timestamp
-        when {
-            Allowlist.contains(pkg) && CollectFlags.active(this, CollectItem.AI_LATENCY) ->
-                enqueueTyped(timestamp, EventRecord.SCROLL, pkg)
-            SocialAllowlist.contains(pkg) && CollectFlags.active(this, CollectItem.SNS_SCROLLS) -> {
-                InteractionLive.record("sns", InteractionLive.SCROLL, timestamp)
-                StudyLog.record(this, "sns", InteractionLive.SCROLL, packageName = pkg, timestamp = timestamp)
-            }
+        persistPhone(EventRecord.SCROLL, app, timestamp)
+        if (SocialAllowlist.contains(app)) {
+            InteractionLive.record("sns", InteractionLive.SCROLL, timestamp)
         }
     }
 
@@ -224,7 +219,7 @@ class TimingAccessibilityService : AccessibilityService() {
         pkg: String? = lastAppPkg,
         timestamp: Long = System.currentTimeMillis()
     ) {
-        if (!CollectFlags.active(this, CollectItem.PHONE_COPY_PASTE)) return
+        if (!CollectFlags.active(this, CollectItem.COPY_PASTE)) return
         val app = pkg ?: return
         if (app == packageName) return
         lastClipboardChangeAt = timestamp
@@ -237,7 +232,7 @@ class TimingAccessibilityService : AccessibilityService() {
     }
 
     private fun recordPaste(pkg: String? = lastAppPkg, timestamp: Long = System.currentTimeMillis()) {
-        if (!CollectFlags.active(this, CollectItem.PHONE_COPY_PASTE)) return
+        if (!CollectFlags.active(this, CollectItem.COPY_PASTE)) return
         val app = pkg ?: return
         if (app == packageName) return
         if (timestamp - lastPasteTimestamp < CLIP_DEBOUNCE_MS) return
@@ -254,20 +249,46 @@ class TimingAccessibilityService : AccessibilityService() {
     }
 
     private fun applyForeground(next: String?, at: Long) {
-        val changes = if (next == null) appOpens.onLeft(at) else appOpens.onResumed(next, at)
+        if (next == null) {
+            appOpens.onHome()
+            lastAppPkg = appOpens.openPkg
+            return
+        }
+        val opened = appOpens.onResumed(next, at) ?: return
         lastAppPkg = appOpens.openPkg
-        for (change in changes) {
-            when (change) {
-                is AppOpenTracker.Change.Opened ->
-                    persistAppSwitch("app_open", change.packageName, change.at)
-                is AppOpenTracker.Change.Closed ->
-                    persistAppSwitch("app_close", change.packageName, change.at)
+        if (!CollectFlags.active(this, CollectItem.APP_OPEN)) return
+        persistAppSwitch("app_open", opened.packageName, opened.at)
+    }
+
+    private fun leaveForeground() {
+        appOpens.onHome()
+        lastAppPkg = appOpens.openPkg
+    }
+
+    @Suppress("DEPRECATION")
+    private fun windowSnapshots(): List<WindowStateFilter.Snapshot> {
+        val windows = windows ?: return emptyList()
+        return try {
+            windows.map { WindowStateFilter.Snapshot(it.id, it.type, it.isActive, it.layer) }
+        } finally {
+            if (Build.VERSION.SDK_INT < 33) {
+                for (window in windows) {
+                    try {
+                        window.recycle()
+                    } catch (_: Exception) {
+                        // already recycled
+                    }
+                }
             }
         }
     }
 
-    private fun leaveForeground() {
-        applyForeground(null, System.currentTimeMillis())
+    private fun recordedApp(pkg: String): String? {
+        if (pkg == packageName) return null
+        if (PhoneForeground.next(pkg, lastAppPkg, packageName, imePackages) == null) return null
+        val app = PhoneForeground.attribute(pkg, lastAppPkg, imePackages) ?: return null
+        if (app == packageName) return null
+        return app
     }
 
     private fun persistAppSwitch(eventType: String, pkg: String, timestamp: Long) {
@@ -299,21 +320,6 @@ class TimingAccessibilityService : AccessibilityService() {
             packageName = pkg,
             timestamp = timestamp
         )
-    }
-
-    private fun enqueueTyped(timestamp: Long, eventType: String, pkg: String) {
-        enqueue(
-            EventRecord(
-                timestamp = timestamp,
-                eventType = eventType,
-                participantId = Prefs.participantId(this),
-                appPackage = pkg
-            )
-        )
-    }
-
-    private fun enqueue(record: EventRecord) {
-        store.enqueue(record)
     }
 
     private fun installedImePackages(): Set<String> {
@@ -356,8 +362,6 @@ class TimingAccessibilityService : AccessibilityService() {
         @Volatile
         private var instance: TimingAccessibilityService? = null
 
-        fun onCollectorUiShown() {
-            instance?.leaveForeground()
-        }
+        fun onCollectorUiShown() = Unit
     }
 }
