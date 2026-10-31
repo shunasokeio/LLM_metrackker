@@ -36,6 +36,7 @@ class HubActivity : AppCompatActivity() {
         if (!AuthSession.requireUserOrLogin(this)) return
         binding = ActivityHubBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        binding.buttonLanguage.setOnClickListener { LanguagePicker.show(this) }
         binding.buttonUsageAccess.setOnClickListener {
             startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
         }

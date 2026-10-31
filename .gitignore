@@ -10,6 +10,8 @@ Thumbs.db
 *.iml
 out/
 .gradle/
+.android/
+analytics.settings
 **/build/
 local.properties
 *.apk

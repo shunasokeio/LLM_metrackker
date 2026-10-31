@@ -14,7 +14,7 @@ object AuthSession {
     fun accountLabel(context: Context): String {
         val uid = Prefs.authUid(context)
         if (uid.isBlank()) return "—"
-        return "anonymous ${uid.take(8)}"
+        return context.getString(research.llmtiming.android.R.string.login_anonymous_account, uid.take(8))
     }
 
     fun persistTokens(context: Context, tokens: AuthTokens): AuthTokens {

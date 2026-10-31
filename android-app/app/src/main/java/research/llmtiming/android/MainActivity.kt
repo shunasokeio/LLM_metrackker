@@ -212,7 +212,7 @@ class MainActivity : AppCompatActivity() {
                     EventDisplay.formatTimeShort(session.endMs),
                     session.typingCount,
                     session.deleteCount,
-                    EventLog.formatDuration(session.durationMs ?: 0)
+                    formatSessionDuration(session.durationMs ?: 0)
                 )
             } else {
                 getString(
@@ -237,11 +237,11 @@ class MainActivity : AppCompatActivity() {
             ContextCompat.getColor(this, EventDisplay.accentColor(event.eventType))
         )
         row.findViewById<TextView>(R.id.labelEventTitle).text =
-            EventDisplay.eventTitle(event.eventType)
+            EventDisplay.eventTitle(this, event.eventType)
         row.findViewById<TextView>(R.id.labelEventTime).text =
             EventDisplay.formatTime(event.timestamp)
         row.findViewById<TextView>(R.id.labelEventUpload).text =
-            EventDisplay.uploadLabel(event.uploaded)
+            EventDisplay.uploadLabel(this, event.uploaded)
         row.findViewById<TextView>(R.id.labelEventJson).text = json
         row.setOnLongClickListener {
             val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -250,6 +250,17 @@ class MainActivity : AppCompatActivity() {
             true
         }
         return row
+    }
+
+    private fun formatSessionDuration(durationMs: Long): String {
+        val seconds = (durationMs / 1000).coerceAtLeast(0)
+        val minutes = seconds / 60
+        val remainder = seconds % 60
+        return if (minutes > 0) {
+            getString(R.string.duration_minutes_seconds, minutes, remainder)
+        } else {
+            getString(R.string.duration_seconds, seconds)
+        }
     }
 
     private fun EventEntity.toTimingEvent(): EventLog.TimingEvent = EventLog.TimingEvent(

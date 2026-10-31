@@ -1,5 +1,14 @@
 # LLM Timing Collector — Android MVP
 
+The interface follows the device language in English, Simplified Chinese, and
+Japanese. On Android 13 or later, the language can also be selected in system
+Settings → Apps → LLM Timing Collector → App language.
+Use the **Language** button on the login screen or hub to choose Follow system,
+English, Simplified Chinese, or Japanese. The choice is saved across restarts.
+Event field names and event-type codes remain in English so exports have a stable schema. The MAIA-2
+translations are working translations and should be reviewed before using them
+for a study protocol.
+
 Privacy-preserving research instrument for **interaction timing** while a consented participant uses the ChatGPT, Claude, or Gemini Android apps.
 
 This is the mobile counterpart of the desktop (macOS + Firefox) collector. Attach this document to the same IRB protocol. The privacy rule is identical: **timestamps and event type only — never content.**

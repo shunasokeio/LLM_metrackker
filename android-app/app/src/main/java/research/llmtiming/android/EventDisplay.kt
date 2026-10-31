@@ -1,5 +1,6 @@
 package research.llmtiming.android
 
+import android.content.Context
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -9,37 +10,45 @@ import java.util.Locale
  * typed content — the log has no text field.
  */
 object EventDisplay {
-    fun eventTitle(eventType: String): String = when (eventType) {
-        EventRecord.SESSION_START -> "Opened the app"
-        EventRecord.SESSION_END -> "Left the app"
-        EventRecord.TEXT_CHANGE -> "Typing timestamp"
-        EventRecord.TEXT_DELETE -> "Delete / backspace"
-        EventRecord.CLIPBOARD_COPY -> "Copy"
-        EventRecord.CLIPBOARD_PASTE -> "Paste"
-        EventRecord.TAP -> "Tap"
-        EventRecord.SCROLL -> "Scroll"
-        else -> eventType
+    fun eventTitle(context: Context, eventType: String): String {
+        val title = eventTitleResource(eventType) ?: return eventType
+        return context.getString(title)
     }
 
-    fun eventDetail(eventType: String): String = when (eventType) {
-        EventRecord.SESSION_START -> "Session start — ChatGPT, Claude, or Gemini came to the foreground"
-        EventRecord.SESSION_END -> "Session end — that app went to the background or logging paused"
-        EventRecord.TEXT_CHANGE -> "A text field changed. Only the time is kept, never the characters."
-        EventRecord.TEXT_DELETE -> "Text was removed with nothing inserted (backspace/delete). No key identity or characters are stored."
-        EventRecord.CLIPBOARD_COPY -> "Clipboard changed while this app was in front. The copied text is not stored."
-        EventRecord.CLIPBOARD_PASTE -> "Text was inserted shortly after a clipboard change. The pasted text is not stored."
-        EventRecord.TAP -> "A tap or long-press. Coordinates and the control label are not stored."
-        EventRecord.SCROLL -> "A scroll. Distance and page content are not stored."
-        else -> "Timing event"
+    fun eventTitleResource(eventType: String): Int? = when (eventType) {
+            EventRecord.SESSION_START -> R.string.event_title_start
+            EventRecord.SESSION_END -> R.string.event_title_end
+            EventRecord.TEXT_CHANGE -> R.string.event_title_text
+            EventRecord.TEXT_DELETE -> R.string.event_title_delete
+            EventRecord.CLIPBOARD_COPY -> R.string.event_title_copy
+            EventRecord.CLIPBOARD_PASTE -> R.string.event_title_paste
+            EventRecord.TAP -> R.string.event_title_tap
+            EventRecord.SCROLL -> R.string.event_title_scroll
+            else -> null
+    }
+
+    fun eventDetail(context: Context, eventType: String): String = context.getString(eventDetailResource(eventType))
+
+    fun eventDetailResource(eventType: String): Int = when (eventType) {
+        EventRecord.SESSION_START -> R.string.event_detail_start
+        EventRecord.SESSION_END -> R.string.event_detail_end
+        EventRecord.TEXT_CHANGE -> R.string.event_detail_text
+        EventRecord.TEXT_DELETE -> R.string.event_detail_delete
+        EventRecord.CLIPBOARD_COPY -> R.string.event_detail_copy
+        EventRecord.CLIPBOARD_PASTE -> R.string.event_detail_paste
+        EventRecord.TAP -> R.string.event_detail_tap
+        EventRecord.SCROLL -> R.string.event_detail_scroll
+        else -> R.string.event_detail_other
     }
 
     fun formatTime(timestamp: Long): String =
-        SimpleDateFormat("MMM d, HH:mm:ss", Locale.US).format(Date(timestamp))
+        SimpleDateFormat("MMM d, HH:mm:ss", Locale.getDefault()).format(Date(timestamp))
 
     fun formatTimeShort(timestamp: Long): String =
-        SimpleDateFormat("HH:mm:ss", Locale.US).format(Date(timestamp))
+        SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(timestamp))
 
-    fun uploadLabel(uploaded: Boolean): String = if (uploaded) "Uploaded" else "Queued"
+    fun uploadLabel(context: Context, uploaded: Boolean): String =
+        context.getString(if (uploaded) R.string.event_uploaded else R.string.event_queued)
 
     fun accentColor(eventType: String): Int = when (eventType) {
         EventRecord.SESSION_START -> R.color.ok

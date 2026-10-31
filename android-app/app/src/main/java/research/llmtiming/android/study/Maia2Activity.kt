@@ -11,6 +11,7 @@ import research.llmtiming.android.Prefs
 import research.llmtiming.android.R
 import research.llmtiming.android.databinding.ActivityMaiaBinding
 import research.llmtiming.android.sync.UploadScheduler
+import java.util.Locale
 
 class Maia2Activity : AppCompatActivity() {
     private lateinit var binding: ActivityMaiaBinding
@@ -20,8 +21,8 @@ class Maia2Activity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMaiaBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        binding.labelMaiaTitle.text = Maia2.TITLE
-        binding.labelMaiaInstructions.text = Maia2.INSTRUCTIONS
+        binding.labelMaiaTitle.setText(R.string.maia_full_title)
+        binding.labelMaiaInstructions.setText(R.string.maia_form_instructions)
         renderForm()
         binding.buttonMaiaSubmit.setOnClickListener { onSubmit() }
         binding.buttonMaiaDone.setOnClickListener { finish() }
@@ -30,13 +31,14 @@ class Maia2Activity : AppCompatActivity() {
     private fun renderForm() {
         binding.containerQuestions.removeAllViews()
         groups.clear()
+        val domains = resources.getStringArray(R.array.maia_domains)
         for (section in Maia2.sections) {
             val header = layoutInflater.inflate(
                 R.layout.item_maia_section,
                 binding.containerQuestions,
                 false
             ) as TextView
-            header.text = getString(R.string.maia_domain, section.domain, section.name)
+            header.text = getString(R.string.maia_domain, section.domain, domains[section.domain - 1])
             binding.containerQuestions.addView(header)
             for (item in section.items) {
                 binding.containerQuestions.addView(questionRow(item))
@@ -46,13 +48,15 @@ class Maia2Activity : AppCompatActivity() {
 
     private fun questionRow(item: MaiaItem): View {
         val row = layoutInflater.inflate(R.layout.item_maia_question, binding.containerQuestions, false)
+        val question = resources.getStringArray(R.array.maia_questions)[item.number - 1]
         row.findViewById<TextView>(R.id.labelMaiaQuestion).text =
-            getString(R.string.maia_item, item.number, item.text)
+            getString(R.string.maia_item, item.number, question)
         val group = row.findViewById<RadioGroup>(R.id.groupMaiaOptions)
-        for (index in Maia2.optionLabels.indices) {
+        val options = resources.getStringArray(R.array.maia_options)
+        for (index in options.indices) {
             val button = RadioButton(this).apply {
                 id = View.generateViewId()
-                text = Maia2.optionCaption(item, index)
+                text = getString(R.string.maia_option, Maia2.optionScore(item, index), options[index])
                 tag = index
                 minHeight = (48 * resources.displayMetrics.density).toInt()
             }
@@ -89,7 +93,7 @@ class Maia2Activity : AppCompatActivity() {
         save(answers)
         binding.blockForm.visibility = View.GONE
         binding.blockResults.visibility = View.VISIBLE
-        binding.labelMaiaResults.text = Maia2.scoreSummary(answers)
+        binding.labelMaiaResults.text = localizedScoreSummary(answers)
     }
 
     private fun save(scoresByItem: Map<Int, Int>) {
@@ -119,8 +123,22 @@ class Maia2Activity : AppCompatActivity() {
             timestamp = ts
         )
         Prefs.setMaiaCompleted(this, true)
-        Prefs.setMaiaSummary(this, Maia2.scoreSummary(scoresByItem))
+        Prefs.setMaiaSummary(this, localizedScoreSummary(scoresByItem))
         UploadScheduler.enqueueNow(this)
         Toast.makeText(this, getString(R.string.maia_saved, pid.ifBlank { "—" }), Toast.LENGTH_SHORT).show()
+    }
+
+    private fun localizedScoreSummary(scoresByItem: Map<Int, Int>): String {
+        val domains = resources.getStringArray(R.array.maia_domains)
+        return buildString {
+            append(getString(R.string.maia_score_explanation))
+            for (section in Maia2.sections) {
+                val average = Maia2.subscaleAverage(section, scoresByItem)
+                append('\n')
+                append(getString(R.string.maia_domain, section.domain, domains[section.domain - 1]))
+                append(": ")
+                append(average?.let { String.format(Locale.US, "%.2f", it) } ?: getString(R.string.hub_duration_none))
+            }
+        }
     }
 }
