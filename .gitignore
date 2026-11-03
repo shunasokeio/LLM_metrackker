@@ -18,3 +18,4 @@ local.properties
 *.aab
 *.keystore
 android-app/app/google-services.json
+android-app/app/google-services.json.bk
