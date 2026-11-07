@@ -362,6 +362,8 @@ class TimingAccessibilityService : AccessibilityService() {
         @Volatile
         private var instance: TimingAccessibilityService? = null
 
+        fun isRunning(): Boolean = instance != null
+
         fun onCollectorUiShown() = Unit
     }
 }

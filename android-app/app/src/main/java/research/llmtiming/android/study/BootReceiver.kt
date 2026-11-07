@@ -10,5 +10,6 @@ class BootReceiver : BroadcastReceiver() {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
         PhoneUsageReceiver.register(context)
         UsageRecorder.ingest(context)
+        MaiaScheduler.ensure(context)
     }
 }

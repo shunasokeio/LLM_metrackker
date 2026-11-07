@@ -24,6 +24,8 @@ object Maia2 {
     const val SHORT_TITLE = "MAIA-2 · SELF-REPORT"
     const val INSTRUCTIONS =
         "Below you will find a list of statements. Please indicate how often each statement applies to you generally in daily life."
+    const val INSTRUCTIONS_MOMENTARY =
+        "Please indicate how often each statement applies to you at this moment."
 
     val optionLabels: List<String> = listOf(
         "Never",
@@ -123,6 +125,25 @@ object Maia2 {
 
     val items: List<MaiaItem> = sections.flatMap { it.items }
 
+    /** One “at this moment” item from each of the eight domains. */
+    val momentaryItems: List<MaiaItem> = listOf(
+        item(3, "At this moment I notice where in my body I am comfortable."),
+        item(6, "At this moment I distract myself from sensations of discomfort.", reverse = true),
+        item(
+            12,
+            "At this moment I feel discomfort and start to worry that something is wrong.",
+            reverse = true
+        ),
+        item(
+            17,
+            "At this moment there is a lot going on around me but I can maintain awareness of my inner bodily sensations."
+        ),
+        item(27, "At this moment I notice how my body changes when I feel happy or joyful."),
+        item(30, "At this moment I can use my breath to reduce tension."),
+        item(34, "At this moment I listen to my body to inform me about what to do."),
+        item(36, "At this moment I feel my body is a safe place.")
+    )
+
     fun optionScore(item: MaiaItem, neverToAlwaysIndex: Int): Int {
         require(neverToAlwaysIndex in 0..5)
         return if (item.reverseScored) 5 - neverToAlwaysIndex else neverToAlwaysIndex
@@ -134,7 +155,8 @@ object Maia2 {
     }
 
     fun subscaleAverage(section: MaiaSection, scoresByItem: Map<Int, Int>): Double? {
-        val values = section.items.map { scoresByItem[it.number] ?: return null }
+        val values = section.items.mapNotNull { scoresByItem[it.number] }
+        if (values.isEmpty()) return null
         return values.sum().toDouble() / values.size
     }
 

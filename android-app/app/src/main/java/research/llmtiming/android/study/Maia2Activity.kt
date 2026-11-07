@@ -15,21 +15,62 @@ import research.llmtiming.android.sync.UploadScheduler
 class Maia2Activity : AppCompatActivity() {
     private lateinit var binding: ActivityMaiaBinding
     private val groups = mutableMapOf<Int, RadioGroup>()
+    private var slot: Int = 0
+    private var brief: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!AuthSession.requireUserOrLogin(this)) return
         binding = ActivityMaiaBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        binding.labelMaiaTitle.text = Maia2.TITLE
-        binding.labelMaiaInstructions.text = Maia2.INSTRUCTIONS
-        renderForm()
+        applyIntent(intent)
         binding.buttonMaiaSubmit.setOnClickListener { onSubmit() }
         binding.buttonMaiaDone.setOnClickListener { finish() }
     }
 
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        applyIntent(intent)
+    }
+
+    private fun applyIntent(intent: android.content.Intent) {
+        val requested = intent.getIntExtra(MaiaNotifier.EXTRA_SLOT, -1)
+        val today = MaiaPrompts.state(this)
+        slot = if (requested in 0 until MaiaSchedule.SLOT_COUNT && !today.isDone(requested)) {
+            requested
+        } else {
+            today.nextIncomplete().takeIf { it >= 0 } ?: 0
+        }
+        brief = !MaiaSchedule.isFullForm(slot)
+        binding.labelMaiaTitle.text = Maia2.TITLE
+        binding.labelMaiaInstructions.text =
+            if (brief) Maia2.INSTRUCTIONS_MOMENTARY else Maia2.INSTRUCTIONS
+        binding.blockForm.visibility = View.VISIBLE
+        binding.blockResults.visibility = View.GONE
+        renderForm()
+    }
+
+    private fun formItems(): List<MaiaItem> =
+        if (brief) Maia2.momentaryItems else Maia2.items
+
     private fun renderForm() {
         binding.containerQuestions.removeAllViews()
         groups.clear()
+        if (brief) {
+            for (item in Maia2.momentaryItems) {
+                val section = Maia2.sections.first { s -> s.items.any { it.number == item.number } }
+                val header = layoutInflater.inflate(
+                    R.layout.item_maia_section,
+                    binding.containerQuestions,
+                    false
+                ) as TextView
+                header.text = getString(R.string.maia_domain, section.domain, section.name)
+                binding.containerQuestions.addView(header)
+                binding.containerQuestions.addView(questionRow(item))
+            }
+            return
+        }
         for (section in Maia2.sections) {
             val header = layoutInflater.inflate(
                 R.layout.item_maia_section,
@@ -63,9 +104,10 @@ class Maia2Activity : AppCompatActivity() {
     }
 
     private fun onSubmit() {
+        val items = formItems()
         val answers = linkedMapOf<Int, Int>()
         val missing = mutableListOf<Int>()
-        for (item in Maia2.items) {
+        for (item in items) {
             val group = groups[item.number] ?: continue
             val checkedId = group.checkedRadioButtonId
             if (checkedId == View.NO_ID) {
@@ -82,20 +124,25 @@ class Maia2Activity : AppCompatActivity() {
                 missing.size,
                 missing.joinToString(", ")
             )
-            Toast.makeText(this, R.string.maia_incomplete_toast, Toast.LENGTH_LONG).show()
+            Toast.makeText(
+                this,
+                if (brief) R.string.maia_incomplete_brief_toast else R.string.maia_incomplete_toast,
+                Toast.LENGTH_LONG
+            ).show()
             return
         }
         binding.labelMaiaError.visibility = View.GONE
-        save(answers)
+        save(answers, items)
         binding.blockForm.visibility = View.GONE
         binding.blockResults.visibility = View.VISIBLE
         binding.labelMaiaResults.text = Maia2.scoreSummary(answers)
     }
 
-    private fun save(scoresByItem: Map<Int, Int>) {
+    private fun save(scoresByItem: Map<Int, Int>, items: List<MaiaItem>) {
         val pid = Prefs.participantId(this)
         val ts = System.currentTimeMillis()
-        for (item in Maia2.items) {
+        val form = if (brief) "brief" else "full"
+        for (item in items) {
             val score = scoresByItem[item.number] ?: continue
             StudyLog.record(
                 this,
@@ -103,7 +150,7 @@ class Maia2Activity : AppCompatActivity() {
                 eventType = "item",
                 nReal = item.number.toLong(),
                 nReport = score.toLong(),
-                note = if (item.reverseScored) "reverse" else "",
+                note = "slot=$slot form=$form" + if (item.reverseScored) " reverse" else "",
                 timestamp = ts
             )
         }
@@ -115,11 +162,12 @@ class Maia2Activity : AppCompatActivity() {
             this,
             module = "maia2",
             eventType = "completed",
-            note = summary,
+            note = "slot=$slot form=$form;$summary",
             timestamp = ts
         )
-        Prefs.setMaiaCompleted(this, true)
+        MaiaPrompts.markDone(this, slot)
         Prefs.setMaiaSummary(this, Maia2.scoreSummary(scoresByItem))
+        MaiaScheduler.ensure(this)
         UploadScheduler.enqueueNow(this)
         Toast.makeText(this, getString(R.string.maia_saved, pid.ifBlank { "—" }), Toast.LENGTH_SHORT).show()
     }

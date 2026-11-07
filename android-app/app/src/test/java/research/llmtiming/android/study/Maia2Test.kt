@@ -58,4 +58,15 @@ class Maia2Test {
         assertFalse(summary.contains("Total:"))
         assertTrue(summary.contains("DOMAIN 8 Trusting: 4.00"))
     }
+
+    @Test
+    fun momentaryHasOneItemPerDomainWithOriginalReverseFlags() {
+        assertEquals(8, Maia2.momentaryItems.size)
+        assertEquals(listOf(3, 6, 12, 17, 27, 30, 34, 36), Maia2.momentaryItems.map { it.number })
+        assertTrue(Maia2.momentaryItems[1].reverseScored)
+        assertTrue(Maia2.momentaryItems[2].reverseScored)
+        assertTrue(Maia2.momentaryItems[0].text.startsWith("At this moment"))
+        val scores = Maia2.momentaryItems.associate { it.number to 3 }
+        assertEquals(3.0, Maia2.subscaleAverage(Maia2.sections[0], scores)!!, 0.001)
+    }
 }

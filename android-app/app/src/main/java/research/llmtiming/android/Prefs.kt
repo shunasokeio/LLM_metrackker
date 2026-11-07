@@ -15,6 +15,10 @@ object Prefs {
     private const val KEY_RESET_AFTER = "reset_after_ms"
     private const val KEY_MAIA_DONE = "maia2_completed"
     private const val KEY_MAIA_SUMMARY = "maia2_summary"
+    private const val KEY_MAIA_DAY = "maia2_day"
+    private const val KEY_MAIA_TIMES = "maia2_times"
+    private const val KEY_MAIA_DONE_SLOTS = "maia2_done_slots"
+    private const val KEY_MAIA_NOTIFIED_SLOTS = "maia2_notified_slots"
     private const val KEY_AUTH_UID = "auth_uid"
     private const val KEY_AUTH_EMAIL = "auth_email"
     private const val KEY_AUTH_ID_TOKEN = "auth_id_token"
@@ -118,6 +122,37 @@ object Prefs {
 
     fun setMaiaSummary(context: Context, summary: String) {
         prefs(context).edit().putString(KEY_MAIA_SUMMARY, summary).apply()
+    }
+
+    fun maiaDay(context: Context): Int =
+        prefs(context).getInt(KEY_MAIA_DAY, 0)
+
+    fun setMaiaDay(context: Context, day: Int) {
+        prefs(context).edit().putInt(KEY_MAIA_DAY, day).apply()
+    }
+
+    fun maiaTimes(context: Context): LongArray {
+        val raw = prefs(context).getString(KEY_MAIA_TIMES, "") ?: ""
+        val parts = raw.split(',').mapNotNull { it.toLongOrNull() }
+        return if (parts.size == 3) parts.toLongArray() else LongArray(3)
+    }
+
+    fun setMaiaTimes(context: Context, times: LongArray) {
+        prefs(context).edit().putString(KEY_MAIA_TIMES, times.joinToString(",")).apply()
+    }
+
+    fun maiaDoneSlots(context: Context): Int =
+        prefs(context).getInt(KEY_MAIA_DONE_SLOTS, 0)
+
+    fun setMaiaDoneSlots(context: Context, mask: Int) {
+        prefs(context).edit().putInt(KEY_MAIA_DONE_SLOTS, mask).apply()
+    }
+
+    fun maiaNotifiedSlots(context: Context): Int =
+        prefs(context).getInt(KEY_MAIA_NOTIFIED_SLOTS, 0)
+
+    fun setMaiaNotifiedSlots(context: Context, mask: Int) {
+        prefs(context).edit().putInt(KEY_MAIA_NOTIFIED_SLOTS, mask).apply()
     }
 
     fun authUid(context: Context): String =
