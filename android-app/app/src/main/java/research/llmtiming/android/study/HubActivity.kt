@@ -244,7 +244,9 @@ class HubActivity : AppCompatActivity() {
                 withContext(Dispatchers.IO) { UsageRecorder.ingest(this@HubActivity) }
             }
             val persisted = withContext(Dispatchers.IO) { db.eventDao().since(since) }
-            val pending = withContext(Dispatchers.IO) { db.eventDao().pendingCount() }
+            val pending = withContext(Dispatchers.IO) {
+                db.eventDao().pendingCountForUser(Prefs.authUid(this@HubActivity))
+            }
             binding.labelLlmUpload.text = getString(
                 R.string.hub_window_summary,
                 persisted.size,

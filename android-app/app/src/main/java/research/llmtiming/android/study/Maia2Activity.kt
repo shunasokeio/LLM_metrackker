@@ -24,15 +24,59 @@ class Maia2Activity : AppCompatActivity() {
         if (!AuthSession.requireUserOrLogin(this)) return
         binding = ActivityMaiaBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        binding.buttonLanguage.setOnClickListener { LanguagePicker.show(this) }
         binding.buttonMaiaSubmit.setOnClickListener { onSubmit() }
         binding.buttonMaiaDone.setOnClickListener { finish() }
         applyIntent(intent)
+        if (savedInstanceState != null) restoreAnswers(savedInstanceState)
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         applyIntent(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt(SLOT_STATE, slot)
+        outState.putBoolean(SUBMITTED_STATE, binding.blockResults.visibility == View.VISIBLE)
+        outState.putIntegerArrayList(ANSWERS_STATE, ArrayList(formItems().map { item ->
+            val group = groups[item.number]
+            val checked = group?.findViewById<RadioButton>(group.checkedRadioButtonId)
+            checked?.tag as? Int ?: -1
+        }))
+        super.onSaveInstanceState(outState)
+    }
+
+    private fun restoreAnswers(state: Bundle) {
+        val previousSlot = state.getInt(SLOT_STATE, slot)
+        if (previousSlot != slot) {
+            slot = previousSlot
+            brief = !MaiaSchedule.isFullForm(slot)
+            binding.labelMaiaTitle.setText(if (brief) R.string.maia_brief_title else R.string.maia_full_title)
+            binding.labelMaiaInstructions.setText(
+                if (brief) R.string.maia_brief_instructions else R.string.maia_form_instructions
+            )
+            renderForm()
+        }
+        val answers = state.getIntegerArrayList(ANSWERS_STATE).orEmpty()
+        formItems().forEachIndexed { index, item ->
+            val option = answers.getOrNull(index) ?: -1
+            val group = groups[item.number]
+            if (option in 0..5 && group != null) {
+                (group.getChildAt(option) as RadioButton).isChecked = true
+            }
+        }
+        if (state.getBoolean(SUBMITTED_STATE)) {
+            val scores = formItems().mapNotNull { item ->
+                val option = answers.getOrNull(formItems().indexOf(item)) ?: return@mapNotNull null
+                if (option !in 0..5) return@mapNotNull null
+                item.number to Maia2.optionScore(item, option)
+            }.toMap()
+            binding.blockForm.visibility = View.GONE
+            binding.blockResults.visibility = View.VISIBLE
+            binding.labelMaiaResults.text = localizedScoreSummary(scores)
+        }
     }
 
     private fun applyIntent(intent: android.content.Intent) {
@@ -181,5 +225,11 @@ class Maia2Activity : AppCompatActivity() {
                 append(average?.let { String.format(Locale.US, "%.2f", it) } ?: getString(R.string.hub_duration_none))
             }
         }
+    }
+
+    companion object {
+        private const val SLOT_STATE = "maia_slot_state"
+        private const val ANSWERS_STATE = "maia_answers_state"
+        private const val SUBMITTED_STATE = "maia_submitted_state"
     }
 }

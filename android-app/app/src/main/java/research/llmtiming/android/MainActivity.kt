@@ -23,6 +23,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import research.llmtiming.android.databinding.ActivityMainBinding
 import research.llmtiming.android.local.EventEntity
+import research.llmtiming.android.study.LanguagePicker
 import research.llmtiming.android.sync.UploadScheduler
 
 class MainActivity : AppCompatActivity() {
@@ -38,6 +39,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        binding.buttonLanguage.setOnClickListener { LanguagePicker.show(this) }
 
         if (Build.VERSION.SDK_INT >= 33) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)

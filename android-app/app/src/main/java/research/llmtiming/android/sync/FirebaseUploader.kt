@@ -20,7 +20,7 @@ class FirebaseUploader(context: Context) {
             createdAt = System.currentTimeMillis()
         )
         val dao = app.database.eventDao()
-        val pending = dao.pending(batchSize).filter { ownedBy(it, tokens.uid) }
+        val pending = dao.pendingForUser(tokens.uid, batchSize)
         if (pending.isEmpty()) return 0
         FirebaseRest.from(app).uploadEvents(
             tokens.idToken,
@@ -32,11 +32,6 @@ class FirebaseUploader(context: Context) {
         dao.deleteUploadedOlderThan(weekAgo)
         return pending.size
     }
-
-    private fun ownedBy(row: EventEntity, uid: String): Boolean =
-        row.participantId == uid ||
-            row.participantId.isBlank() ||
-            row.participantId == "UNSET"
 
     private fun EventEntity.toFirestoreMap(uid: String, studyId: String): Map<String, Any> {
         val map = mutableMapOf<String, Any>(

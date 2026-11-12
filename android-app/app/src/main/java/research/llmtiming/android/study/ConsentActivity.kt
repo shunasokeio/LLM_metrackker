@@ -22,6 +22,8 @@ class ConsentActivity : AppCompatActivity() {
         }
         binding = ActivityConsentBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        page = savedInstanceState?.getInt(PAGE_STATE)?.coerceIn(0, 2) ?: 0
+        binding.buttonLanguage.setOnClickListener { LanguagePicker.show(this) }
         showPage()
         binding.buttonNext.setOnClickListener {
             if (page < 2) {
@@ -46,6 +48,11 @@ class ConsentActivity : AppCompatActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt(PAGE_STATE, page)
+        super.onSaveInstanceState(outState)
+    }
+
     private fun showPage() {
         val titles = listOf(
             getString(research.llmtiming.android.R.string.consent_title_1),
@@ -68,5 +75,9 @@ class ConsentActivity : AppCompatActivity() {
         if (Prefs.studyCode(this).isNotBlank()) {
             binding.inputParticipant.setText(Prefs.studyCode(this))
         }
+    }
+
+    companion object {
+        private const val PAGE_STATE = "consent_page"
     }
 }

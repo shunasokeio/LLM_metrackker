@@ -12,11 +12,17 @@ interface EventDao {
     @Query("SELECT * FROM events WHERE uploaded = 0 ORDER BY id ASC LIMIT :limit")
     suspend fun pending(limit: Int): List<EventEntity>
 
+    @Query("SELECT * FROM events WHERE uploaded = 0 AND (participantId = :uid OR participantId = '' OR participantId = 'UNSET') ORDER BY id ASC LIMIT :limit")
+    suspend fun pendingForUser(uid: String, limit: Int): List<EventEntity>
+
     @Query("UPDATE events SET uploaded = 1 WHERE id IN (:ids)")
     suspend fun markUploaded(ids: List<Long>)
 
     @Query("SELECT COUNT(*) FROM events WHERE uploaded = 0")
     suspend fun pendingCount(): Int
+
+    @Query("SELECT COUNT(*) FROM events WHERE uploaded = 0 AND (participantId = :uid OR participantId = '' OR participantId = 'UNSET')")
+    suspend fun pendingCountForUser(uid: String): Int
 
     @Query("SELECT COUNT(*) FROM events")
     suspend fun totalCount(): Int
