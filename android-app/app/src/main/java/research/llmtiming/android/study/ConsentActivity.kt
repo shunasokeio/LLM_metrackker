@@ -38,6 +38,7 @@ class ConsentActivity : AppCompatActivity() {
                         }
                     } catch (_: Exception) {
                     }
+                    MaiaScheduler.ensure(this@ConsentActivity)
                     startActivity(Intent(this@ConsentActivity, HubActivity::class.java))
                     finish()
                 }

@@ -63,7 +63,7 @@
 
     <string name="setup_heading">Setup</string>
     <string name="accessibility_heading">1. Enable the accessibility service</string>
-    <string name="accessibility_instructions">Android cannot grant this with a popup. Tap the button, then:\n\n1. Find Installed apps (or Downloaded apps) if you see a category list.\n2. Tap LLM Timing Collector.\n3. Turn the service On.\n4. Read the system warning (it should describe timing-only logging), then tap Allow.\n5. Return here. Status should read Accessibility service: on.\n\nRequired: only this one service. You do not need TalkBack or other accessibility tools. After installing an update, turn the service off and on again.</string>
+    <string name="accessibility_instructions">Android cannot grant this with a popup. Tap the button, then:\n\n1. Find Installed apps (or Downloaded apps) if you see a category list.\n2. Tap LLM Timing Collector.\n3. Turn the service On.\n4. Read the system warning (it should describe timing-only logging), then tap Allow.\n5. Return here. Status should read Accessibility service: on.\n\nXiaomi / MIUI: also open Additional settings → Accessibility → Installed services, then allow Autostart and set Battery saver to No restrictions for this app. After an update, turn the service off and on again.\n\nRequired: only this one service. You do not need TalkBack or other accessibility tools.</string>
     <string name="open_accessibility_settings">Open Accessibility settings</string>
     <string name="enable_accessibility_first">Turn on LLM Timing Collector in Accessibility settings first.</string>
 
@@ -135,6 +135,12 @@
     <string name="maia_score_explanation">Each subscale is scored as the average of its items, from 0 to 5. MAIA-2 has no total score; interpret the eight subscale scores together.</string>
     <string name="maia_option">%1$d  %2$s</string>
     <string name="maia_retake">Retake questionnaire</string>
+    <string name="maia_today_heading">Questionnaires today</string>
+    <string name="maia_today_count">%1$d / 3</string>
+    <string name="maia_notify_channel">Questionnaire reminders</string>
+    <string name="maia_notify_title">Time for a body-awareness check</string>
+    <string name="maia_notify_full">Please answer all 37 statements.</string>
+    <string name="maia_notify_brief">Eight short “at this moment” items, one per domain.</string>
     <string name="maia_short_title">MAIA-2 · SELF-REPORT</string>
     <string name="maia_instructions_heading">Instructions</string>
     <string name="maia_domain">DOMAIN %1$d  %2$s</string>
@@ -142,11 +148,13 @@
     <string name="maia_submit">Submit questionnaire</string>
     <string name="maia_incomplete">Please answer every statement. Missing: %1$d item(s) — %2$s</string>
     <string name="maia_incomplete_toast">Answer all 37 statements before submitting.</string>
+    <string name="maia_incomplete_brief_toast">Answer all 8 statements before submitting.</string>
     <string name="maia_results_heading">Subscale scores</string>
     <string name="maia_done">Back to hub</string>
     <string name="maia_saved">Questionnaire saved for participant %1$s</string>
-    <string name="maia_hub_done">MAIA-2 completed. Tap to view or retake.</string>
-    <string name="maia_hub_todo">37 statements, 8 domains. Same items and options as the MAIA-2 form.</string>
+    <string name="maia_hub_done">Three questionnaires finished for today.</string>
+    <string name="maia_hub_todo">First prompt today is the full 37-item MAIA-2.</string>
+    <string name="maia_hub_brief">This prompt is eight “at this moment” items, one from each domain.</string>
 
     <string name="collect_app_open">App open</string>
     <string name="collect_app_open_detail">When a different app comes to focus</string>

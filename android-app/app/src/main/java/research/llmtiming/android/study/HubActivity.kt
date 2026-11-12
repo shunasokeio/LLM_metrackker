@@ -1,12 +1,16 @@
 package research.llmtiming.android.study
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
@@ -53,6 +57,8 @@ class HubActivity : AppCompatActivity() {
         binding.switchLogging.setOnCheckedChangeListener { _, checked -> onLoggingToggled(checked) }
         bindCollectRows()
         PhoneUsageReceiver.register(this)
+        requestNotifyPermission()
+        MaiaScheduler.ensure(this)
         lifecycleScope.launch {
             while (isActive) {
                 refreshNow()
@@ -64,7 +70,48 @@ class HubActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         TimingAccessibilityService.onCollectorUiShown()
-        if (::binding.isInitialized) lifecycleScope.launch { refresh() }
+        if (::binding.isInitialized) {
+            MaiaScheduler.ensure(this)
+            lifecycleScope.launch { refresh() }
+        }
+    }
+
+    private fun requestNotifyPermission() {
+        if (Build.VERSION.SDK_INT < 33) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        ActivityCompat.requestPermissions(
+            this,
+            arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+            71
+        )
+    }
+
+    private fun bindMaiaProgress() {
+        val state = MaiaPrompts.state(this)
+        val count = state.doneCount()
+        val dots = listOf(binding.dotMaia0, binding.dotMaia1, binding.dotMaia2)
+        for (i in dots.indices) {
+            dots[i].setBackgroundResource(
+                if (state.isDone(i)) R.drawable.maia_dot_filled else R.drawable.maia_dot_empty
+            )
+        }
+        binding.labelMaiaCount.text = getString(R.string.maia_today_count, count)
+        val next = state.nextIncomplete()
+        binding.buttonMaia.isEnabled = next >= 0
+        binding.buttonMaia.text = when {
+            next < 0 -> getString(R.string.maia_today_done)
+            MaiaSchedule.isFullForm(next) -> getString(R.string.maia_take)
+            else -> getString(R.string.maia_take_brief)
+        }
+        binding.labelMaiaStatus.text = when {
+            next < 0 -> getString(R.string.maia_hub_done)
+            MaiaSchedule.isFullForm(next) -> getString(R.string.maia_hub_todo)
+            else -> getString(R.string.maia_hub_brief)
+        }
     }
 
     private fun uploadNow() {
@@ -165,13 +212,7 @@ class HubActivity : AppCompatActivity() {
             val batteryOk = DeviceStatus.isIgnoringBatteryOptimizations(this)
             val logging = Prefs.isLoggingEnabled(this) && a11y
             binding.labelParticipant.text = getString(R.string.hub_account, AuthSession.accountLabel(this))
-            val maiaDone = Prefs.hasMaiaCompleted(this)
-            binding.buttonMaia.text = getString(if (maiaDone) R.string.maia_retake else R.string.maia_take)
-            binding.labelMaiaStatus.text = if (maiaDone) {
-                getString(R.string.maia_hub_done)
-            } else {
-                getString(R.string.maia_hub_todo)
-            }
+            bindMaiaProgress()
             binding.labelSetupStatus.text = getString(
                 R.string.hub_setup_status,
                 if (a11y) getString(R.string.hub_on) else getString(R.string.hub_off),
