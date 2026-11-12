@@ -130,8 +130,12 @@
     <string name="hub_open_battery">Battery</string>
 
     <string name="maia_take">Take questionnaire</string>
+    <string name="maia_take_brief">Take check-in (8 items)</string>
+    <string name="maia_today_done">All 3 done today</string>
     <string name="maia_full_title">Multidimensional Assessment of Interoceptive Awareness - Version 2</string>
+    <string name="maia_brief_title">Body-awareness check-in</string>
     <string name="maia_form_instructions">Below you will find a list of statements. Please indicate how often each statement applies to you generally in daily life.</string>
+    <string name="maia_brief_instructions">Please indicate how often each statement applies to you at this moment.</string>
     <string name="maia_score_explanation">Each subscale is scored as the average of its items, from 0 to 5. MAIA-2 has no total score; interpret the eight subscale scores together.</string>
     <string name="maia_option">%1$d  %2$s</string>
     <string name="maia_retake">Retake questionnaire</string>
@@ -196,6 +200,16 @@
     </string-array>
     <string-array name="maia_options">
         <item>Never</item><item>Very Rarely</item><item>Rarely</item><item>Occasionally</item><item>Very Frequently</item><item>Always</item>
+    </string-array>
+    <string-array name="maia_momentary_questions">
+        <item>At this moment I notice where in my body I am comfortable.</item>
+        <item>At this moment I distract myself from sensations of discomfort.</item>
+        <item>At this moment I feel discomfort and start to worry that something is wrong.</item>
+        <item>At this moment there is a lot going on around me but I can maintain awareness of my inner bodily sensations.</item>
+        <item>At this moment I notice how my body changes when I feel happy or joyful.</item>
+        <item>At this moment I can use my breath to reduce tension.</item>
+        <item>At this moment I listen to my body to inform me about what to do.</item>
+        <item>At this moment I feel my body is a safe place.</item>
     </string-array>
     <string-array name="maia_questions">
         <item>When I am tense I notice where the tension is located in my body.</item>

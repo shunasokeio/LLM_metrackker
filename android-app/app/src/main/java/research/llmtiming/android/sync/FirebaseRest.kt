@@ -230,7 +230,14 @@ object FirebaseCodec {
     fun errorMessage(raw: String): String {
         return try {
             val error = JSONObject(raw).optJSONObject("error") ?: return raw.ifBlank { "Request failed" }
-            error.optString("message").ifBlank { error.optString("status").ifBlank { raw } }
+            val message = error.optString("message")
+            val status = error.optString("status")
+            when {
+                status.isNotBlank() && message.isNotBlank() && status != message -> "$status: $message"
+                message.isNotBlank() -> message
+                status.isNotBlank() -> status
+                else -> raw
+            }
         } catch (_: Exception) {
             raw.ifBlank { "Request failed" }
         }

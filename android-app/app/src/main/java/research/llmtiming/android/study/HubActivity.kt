@@ -49,7 +49,10 @@ class HubActivity : AppCompatActivity() {
         }
         binding.buttonBattery.setOnClickListener { requestBatteryExclusion() }
         binding.buttonMaia.setOnClickListener {
-            startActivity(Intent(this, Maia2Activity::class.java))
+            val slot = MaiaPrompts.state(this).nextIncomplete()
+            if (slot >= 0) {
+                startActivity(Intent(this, Maia2Activity::class.java).putExtra(MaiaNotifier.EXTRA_SLOT, slot))
+            }
         }
         binding.buttonUploadNow.setOnClickListener { uploadNow() }
         binding.buttonResetData.setOnClickListener { confirmResetData() }

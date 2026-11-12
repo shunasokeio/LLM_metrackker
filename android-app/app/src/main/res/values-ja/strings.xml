@@ -118,9 +118,21 @@
     <string name="hub_open_accessibility">ユーザー補助</string>
     <string name="hub_open_usage">使用状況</string>
     <string name="hub_open_battery">バッテリー</string>
-    <string name="maia_take">質問票に回答</string>
+    <string name="maia_take">質問票に回答（37 項目）</string>
+    <string name="maia_take_brief">短い確認に回答（8 項目）</string>
+    <string name="maia_today_done">今日の 3 回の質問票は完了</string>
+    <string name="maia_today_heading">今日の質問票</string>
+    <string name="maia_today_count">%1$d / 3</string>
+    <string name="maia_notify_channel">質問票のリマインダー</string>
+    <string name="maia_notify_title">身体感覚の確認時間です</string>
+    <string name="maia_notify_full">37 項目すべてに回答してください。</string>
+    <string name="maia_notify_brief">今この瞬間について、8 つの短い項目に回答してください。</string>
+    <string name="maia_incomplete_brief_toast">送信前に 8 項目すべてに回答してください。</string>
+    <string name="maia_hub_brief">今回は今この瞬間について、各領域から 1 項目ずつ計 8 項目です。</string>
     <string name="maia_full_title">多次元的身体気づき評価尺度（MAIA-2）</string>
+    <string name="maia_brief_title">身体感覚の短い確認</string>
     <string name="maia_form_instructions">日常生活で普段どの程度当てはまるか、次の各項目について答えてください。</string>
+    <string name="maia_brief_instructions">今この瞬間にどの程度当てはまるか、次の各項目について答えてください。</string>
     <string name="maia_score_explanation">各下位尺度の得点は項目の平均で、0～5 の範囲です。MAIA-2 に総合得点はありません。8 つの下位尺度を合わせて解釈してください。</string>
     <string name="maia_option">%1$d  %2$s</string>
     <string name="maia_retake">もう一度回答</string>
@@ -134,8 +146,8 @@
     <string name="maia_results_heading">下位尺度の得点</string>
     <string name="maia_done">メイン画面に戻る</string>
     <string name="maia_saved">参加者 %1$s の回答を保存しました</string>
-    <string name="maia_hub_done">MAIA-2 回答済み。タップして確認または再回答できます。</string>
-    <string name="maia_hub_todo">37 項目、8 領域。</string>
+    <string name="maia_hub_done">今日の 3 回の質問票は完了しました。</string>
+    <string name="maia_hub_todo">今日の最初の質問票は 37 項目の MAIA-2 完全版です。</string>
     <string name="collect_app_open">アプリ起動</string>
     <string name="collect_app_open_detail">別のアプリが前面に表示された時刻</string>
     <string name="collect_screen">画面オン / ロック解除</string>
@@ -176,6 +188,16 @@
     </string-array>
     <string-array name="maia_options">
         <item>まったくない</item><item>ほとんどない</item><item>まれに</item><item>時々</item><item>かなり頻繁に</item><item>いつも</item>
+    </string-array>
+    <string-array name="maia_momentary_questions">
+        <item>今この瞬間、身体のどこが心地よいか気づきます。</item>
+        <item>今この瞬間、不快な感覚から注意をそらしています。</item>
+        <item>今この瞬間、不快感があり、何か異常があるのではと心配し始めています。</item>
+        <item>今この瞬間、周囲が忙しくても身体の内側の感覚を意識できます。</item>
+        <item>今この瞬間、うれしいときの身体の変化に気づきます。</item>
+        <item>今この瞬間、呼吸を使って緊張を和らげられます。</item>
+        <item>今この瞬間、何をするか決める際に身体の声を聴いています。</item>
+        <item>今この瞬間、自分の身体は安全な場所だと感じます。</item>
     </string-array>
     <string-array name="maia_questions">
         <item>緊張したとき、身体のどこが緊張しているか気づきます。</item>

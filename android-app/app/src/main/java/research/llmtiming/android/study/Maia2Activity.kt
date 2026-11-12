@@ -24,11 +24,9 @@ class Maia2Activity : AppCompatActivity() {
         if (!AuthSession.requireUserOrLogin(this)) return
         binding = ActivityMaiaBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        binding.labelMaiaTitle.setText(R.string.maia_full_title)
-        binding.labelMaiaInstructions.setText(R.string.maia_form_instructions)
-        renderForm()
         binding.buttonMaiaSubmit.setOnClickListener { onSubmit() }
         binding.buttonMaiaDone.setOnClickListener { finish() }
+        applyIntent(intent)
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
@@ -46,9 +44,10 @@ class Maia2Activity : AppCompatActivity() {
             today.nextIncomplete().takeIf { it >= 0 } ?: 0
         }
         brief = !MaiaSchedule.isFullForm(slot)
-        binding.labelMaiaTitle.text = Maia2.TITLE
-        binding.labelMaiaInstructions.text =
-            if (brief) Maia2.INSTRUCTIONS_MOMENTARY else Maia2.INSTRUCTIONS
+        binding.labelMaiaTitle.setText(if (brief) R.string.maia_brief_title else R.string.maia_full_title)
+        binding.labelMaiaInstructions.setText(
+            if (brief) R.string.maia_brief_instructions else R.string.maia_form_instructions
+        )
         binding.blockForm.visibility = View.VISIBLE
         binding.blockResults.visibility = View.GONE
         renderForm()
@@ -61,6 +60,7 @@ class Maia2Activity : AppCompatActivity() {
         binding.containerQuestions.removeAllViews()
         groups.clear()
         val domains = resources.getStringArray(R.array.maia_domains)
+        val selected = formItems().map { it.number }.toSet()
         for (section in Maia2.sections) {
             val header = layoutInflater.inflate(
                 R.layout.item_maia_section,
@@ -69,7 +69,7 @@ class Maia2Activity : AppCompatActivity() {
             ) as TextView
             header.text = getString(R.string.maia_domain, section.domain, domains[section.domain - 1])
             binding.containerQuestions.addView(header)
-            for (item in section.items) {
+            for (item in section.items.filter { it.number in selected }) {
                 binding.containerQuestions.addView(questionRow(item))
             }
         }
@@ -77,7 +77,12 @@ class Maia2Activity : AppCompatActivity() {
 
     private fun questionRow(item: MaiaItem): View {
         val row = layoutInflater.inflate(R.layout.item_maia_question, binding.containerQuestions, false)
-        val question = resources.getStringArray(R.array.maia_questions)[item.number - 1]
+        val question = if (brief) {
+            val index = Maia2.momentaryItems.indexOfFirst { it.number == item.number }
+            resources.getStringArray(R.array.maia_momentary_questions)[index]
+        } else {
+            resources.getStringArray(R.array.maia_questions)[item.number - 1]
+        }
         row.findViewById<TextView>(R.id.labelMaiaQuestion).text =
             getString(R.string.maia_item, item.number, question)
         val group = row.findViewById<RadioGroup>(R.id.groupMaiaOptions)
@@ -157,8 +162,9 @@ class Maia2Activity : AppCompatActivity() {
             note = "slot=$slot form=$form;$summary",
             timestamp = ts
         )
-        Prefs.setMaiaCompleted(this, true)
+        MaiaPrompts.markDone(this, slot)
         Prefs.setMaiaSummary(this, localizedScoreSummary(scoresByItem))
+        MaiaScheduler.ensure(this)
         UploadScheduler.enqueueNow(this)
         Toast.makeText(this, getString(R.string.maia_saved, pid.ifBlank { "—" }), Toast.LENGTH_SHORT).show()
     }

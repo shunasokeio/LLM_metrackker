@@ -118,9 +118,21 @@
     <string name="hub_open_accessibility">无障碍</string>
     <string name="hub_open_usage">使用情况</string>
     <string name="hub_open_battery">电池</string>
-    <string name="maia_take">填写问卷</string>
+    <string name="maia_take">填写问卷（37 题）</string>
+    <string name="maia_take_brief">填写简短问卷（8 题）</string>
+    <string name="maia_today_done">今天的 3 次问卷已完成</string>
+    <string name="maia_today_heading">今日问卷</string>
+    <string name="maia_today_count">%1$d / 3</string>
+    <string name="maia_notify_channel">问卷提醒</string>
+    <string name="maia_notify_title">请进行身体觉察检查</string>
+    <string name="maia_notify_full">请回答全部 37 题。</string>
+    <string name="maia_notify_brief">请回答 8 道关于此刻感受的简短题目。</string>
+    <string name="maia_incomplete_brief_toast">提交前请回答全部 8 题。</string>
+    <string name="maia_hub_brief">本次为 8 道关于此刻感受的题目，每个维度各一题。</string>
     <string name="maia_full_title">多维内感受觉察量表（MAIA-2）</string>
+    <string name="maia_brief_title">身体觉察简短检查</string>
     <string name="maia_form_instructions">请根据日常生活中的通常情况，回答以下陈述适用于你的频率。</string>
+    <string name="maia_brief_instructions">请根据此刻的感受，回答以下陈述适用于你的频率。</string>
     <string name="maia_score_explanation">各分量表得分为题目平均分，范围为 0 至 5。MAIA-2 没有总分，请结合八个分量表解读。</string>
     <string name="maia_option">%1$d  %2$s</string>
     <string name="maia_retake">重新填写问卷</string>
@@ -134,8 +146,8 @@
     <string name="maia_results_heading">分量表得分</string>
     <string name="maia_done">返回主界面</string>
     <string name="maia_saved">已为参与者 %1$s 保存问卷</string>
-    <string name="maia_hub_done">MAIA-2 已完成。点按可查看或重填。</string>
-    <string name="maia_hub_todo">37 题、8 个维度。</string>
+    <string name="maia_hub_done">今天的三次问卷已完成。</string>
+    <string name="maia_hub_todo">今天第一次填写完整的 37 题 MAIA-2 问卷。</string>
     <string name="collect_app_open">打开应用</string>
     <string name="collect_app_open_detail">其他应用成为前台应用时</string>
     <string name="collect_screen">亮屏 / 解锁</string>
@@ -176,6 +188,16 @@
     </string-array>
     <string-array name="maia_options">
         <item>从不</item><item>极少</item><item>很少</item><item>有时</item><item>经常</item><item>总是</item>
+    </string-array>
+    <string-array name="maia_momentary_questions">
+        <item>此刻，我能察觉身体哪个部位感到舒适。</item>
+        <item>此刻，我会转移注意力，避开不舒服的感觉。</item>
+        <item>此刻，我感到不适，并开始担心身体出了问题。</item>
+        <item>此刻，即使周围发生很多事情，我仍能觉察身体内部的感觉。</item>
+        <item>此刻，我能察觉快乐时身体的变化。</item>
+        <item>此刻，我能通过呼吸缓解紧张。</item>
+        <item>此刻，我会倾听身体的反应，帮助自己决定该怎么做。</item>
+        <item>此刻，我觉得自己的身体是安全的。</item>
     </string-array>
     <string-array name="maia_questions">
         <item>紧张时，我能察觉身体哪个部位感到紧绷。</item>
