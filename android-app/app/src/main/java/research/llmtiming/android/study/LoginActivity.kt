@@ -22,6 +22,7 @@ class LoginActivity : AppCompatActivity() {
         }
         binding = ActivityLoginBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        binding.buttonLanguage.setOnClickListener { LanguagePicker.show(this) }
         binding.buttonSignIn.setOnClickListener { startAnonymous() }
     }
 

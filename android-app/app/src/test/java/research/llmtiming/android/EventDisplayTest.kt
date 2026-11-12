@@ -7,19 +7,17 @@ import org.junit.Test
 
 class EventDisplayTest {
     @Test
-    fun labelsDoNotMentionTypedContent() {
+    fun eventTypesHaveLocalizedLabelResources() {
         for (type in EventRecord.ALLOWED_TYPES) {
-            val title = EventDisplay.eventTitle(type)
-            val detail = EventDisplay.eventDetail(type)
-            assertFalse(title.contains("prompt", ignoreCase = true))
-            assertFalse(detail.contains("character you typed", ignoreCase = true))
+            assertTrue(EventDisplay.eventTitleResource(type) != null)
+            assertTrue(EventDisplay.eventDetailResource(type) != R.string.event_detail_other)
         }
-        assertEquals("Typing timestamp", EventDisplay.eventTitle(EventRecord.TEXT_CHANGE))
-        assertEquals("Delete / backspace", EventDisplay.eventTitle(EventRecord.TEXT_DELETE))
-        assertEquals("Copy", EventDisplay.eventTitle(EventRecord.CLIPBOARD_COPY))
-        assertEquals("Paste", EventDisplay.eventTitle(EventRecord.CLIPBOARD_PASTE))
-        assertEquals("Tap", EventDisplay.eventTitle(EventRecord.TAP))
-        assertEquals("Scroll", EventDisplay.eventTitle(EventRecord.SCROLL))
+        assertEquals(R.string.event_title_text, EventDisplay.eventTitleResource(EventRecord.TEXT_CHANGE))
+        assertEquals(R.string.event_title_delete, EventDisplay.eventTitleResource(EventRecord.TEXT_DELETE))
+        assertEquals(R.string.event_title_copy, EventDisplay.eventTitleResource(EventRecord.CLIPBOARD_COPY))
+        assertEquals(R.string.event_title_paste, EventDisplay.eventTitleResource(EventRecord.CLIPBOARD_PASTE))
+        assertEquals(R.string.event_title_tap, EventDisplay.eventTitleResource(EventRecord.TAP))
+        assertEquals(R.string.event_title_scroll, EventDisplay.eventTitleResource(EventRecord.SCROLL))
         assertEquals("ChatGPT", Allowlist.displayName(Allowlist.CHATGPT))
         assertEquals("Claude", Allowlist.displayName(Allowlist.CLAUDE))
         assertEquals("Gemini", Allowlist.displayName(Allowlist.GEMINI))
