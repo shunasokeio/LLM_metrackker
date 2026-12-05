@@ -113,22 +113,23 @@
     <string name="hub_phone_heading">端末の使用状況</string>
     <string name="hub_phone_top_unknown">使用状況のデータが不足しています</string>
     <string name="hub_sns_heading">SNS アプリ</string>
-    <string name="hub_sns_apps">Instagram、X、LINE、Facebook、TikTok、Snapchat、WhatsApp</string>
+    <string name="hub_sns_apps">Instagram、X、LINE、Facebook、TikTok、Snapchat、WhatsApp、Slack</string>
     <string name="hub_usage_need_access">使用状況へのアクセスがオフです。上の設定から許可してください。</string>
     <string name="hub_open_accessibility">ユーザー補助</string>
     <string name="hub_open_usage">使用状況</string>
     <string name="hub_open_battery">バッテリー</string>
-    <string name="maia_take">質問票に回答（37 項目）</string>
-    <string name="maia_take_brief">短い確認に回答（8 項目）</string>
+    <string name="maia_take">1日の特性チェック（12 項目）</string>
+    <string name="maia_take_brief">今この瞬間の確認（3 項目）</string>
     <string name="maia_today_done">今日の 3 回の質問票は完了</string>
     <string name="maia_today_heading">今日の質問票</string>
-    <string name="maia_today_count">%1$d / 3</string>
+    <string name="maia_today_count">状態 %1$d / %2$d（今日）</string>
+    <string name="maia_hub_wait">次の確認は次の正時です。特性の質問は 9:00 です。</string>
     <string name="maia_notify_channel">質問票のリマインダー</string>
     <string name="maia_notify_title">身体感覚の確認時間です</string>
-    <string name="maia_notify_full">37 項目すべてに回答してください。</string>
-    <string name="maia_notify_brief">今この瞬間について、8 つの短い項目に回答してください。</string>
+    <string name="maia_notify_full">ふだんの自分について 12 項目です（心配しない、自己調整、信頼）。</string>
+    <string name="maia_notify_brief">今この瞬間についての 3 項目です。</string>
     <string name="maia_incomplete_brief_toast">送信前に 8 項目すべてに回答してください。</string>
-    <string name="maia_hub_brief">今回は今この瞬間について、各領域から 1 項目ずつ計 8 項目です。</string>
+    <string name="maia_hub_brief">今この瞬間についての 3 項目です。</string>
     <string name="maia_full_title">多次元的身体気づき評価尺度（MAIA-2）</string>
     <string name="maia_brief_title">身体感覚の短い確認</string>
     <string name="maia_form_instructions">日常生活で普段どの程度当てはまるか、次の各項目について答えてください。</string>
@@ -187,7 +188,12 @@
         <item>感情への気づき</item><item>自己調整</item><item>身体の声を聴く</item><item>身体への信頼</item>
     </string-array>
     <string-array name="maia_options">
-        <item>まったくない</item><item>ほとんどない</item><item>まれに</item><item>時々</item><item>かなり頻繁に</item><item>いつも</item>
+        <item>まったくない</item><item>まれに</item><item>時々</item><item>しばしば</item><item>いつも</item>
+    </string-array>
+    <string-array name="maia_state_questions">
+        <item>今この瞬間、不快感があり、何か異常があるのではと心配し始めています。</item>
+        <item>今この瞬間、自分の身体は安全な場所だと感じます。</item>
+        <item>今この瞬間、呼吸を使って緊張を和らげられます。</item>
     </string-array>
     <string-array name="maia_momentary_questions">
         <item>今この瞬間、身体のどこが心地よいか気づきます。</item>

@@ -15,6 +15,7 @@ object AppLabels {
             "com.zhiliaoapp.musically", "com.ss.android.ugc.trill" -> "TikTok"
             "com.snapchat.android" -> "Snapchat"
             "com.whatsapp" -> "WhatsApp"
+            "com.Slack" -> "Slack"
             else -> packageName.substringAfterLast('.').replace('_', ' ')
         }
     }

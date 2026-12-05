@@ -14,29 +14,17 @@ object MaiaScheduler {
         MaiaNotifier.ensureChannel(app)
         val state = MaiaPrompts.state(app, now)
         val alarm = app.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        var lastNotifyAt = Long.MIN_VALUE / 4
-        var showedOverdue = false
+        val due = state.nextIncomplete(now)
         for (slot in 0 until MaiaSchedule.SLOT_COUNT) {
             cancel(alarm, app, slot)
             if (state.isDone(slot)) continue
-            var at = state.times.getOrElse(slot) { 0L }
+            val at = state.times.getOrElse(slot) { 0L }
             if (at <= 0L) continue
-            at = maxOf(at, lastNotifyAt + MaiaSchedule.MIN_GAP_MS)
-            if (at <= now) {
-                if (!showedOverdue && !state.isNotified(slot)) {
-                    MaiaPrompts.markNotified(app, slot)
-                    MaiaNotifier.show(app, slot)
-                    showedOverdue = true
-                    lastNotifyAt = now
-                } else if (!state.isDone(slot)) {
-                    at = now + MaiaSchedule.MIN_GAP_MS
-                    if (showedOverdue) at = lastNotifyAt + MaiaSchedule.MIN_GAP_MS
-                    setAlarm(alarm, app, slot, at)
-                    lastNotifyAt = at
-                }
-            } else {
+            if (slot == due && !state.isNotified(slot) && !state.hasFollowup(slot) && at <= now) {
+                MaiaPrompts.markNotified(app, slot)
+                MaiaNotifier.show(app, slot)
+            } else if (at > now) {
                 setAlarm(alarm, app, slot, at)
-                lastNotifyAt = at
             }
         }
     }

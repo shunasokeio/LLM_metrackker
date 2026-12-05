@@ -14,6 +14,7 @@ import android.view.inputmethod.InputMethodManager
 import research.llmtiming.android.local.EventEntity
 import research.llmtiming.android.local.EventLive
 import research.llmtiming.android.study.AppOpenTracker
+import research.llmtiming.android.study.MaiaFollowup
 import research.llmtiming.android.study.InteractionLive
 import research.llmtiming.android.study.PhoneForeground
 import research.llmtiming.android.study.StudyLog
@@ -37,6 +38,7 @@ class TimingAccessibilityService : AccessibilityService() {
     private var lastCopyGestureAt: Long = 0
     private var imePackages: Set<String> = emptySet()
     private var lastAppPkg: String? = null
+    private var foregroundSince: Long = 0L
     private val appOpens = AppOpenTracker()
     private var clipboardManager: ClipboardManager? = null
 
@@ -250,12 +252,24 @@ class TimingAccessibilityService : AccessibilityService() {
 
     private fun applyForeground(next: String?, at: Long) {
         if (next == null) {
+            val previous = lastAppPkg
+            val started = foregroundSince
             appOpens.onHome()
             lastAppPkg = appOpens.openPkg
+            foregroundSince = 0L
+            if (previous != null && started > 0L) {
+                MaiaFollowup.onSessionEnd(this, previous, at - started, at)
+            }
             return
         }
         val opened = appOpens.onResumed(next, at) ?: return
+        val previous = lastAppPkg
+        val started = foregroundSince
         lastAppPkg = appOpens.openPkg
+        foregroundSince = at
+        if (previous != null && started > 0L && previous != opened.packageName) {
+            MaiaFollowup.onSessionEnd(this, previous, at - started, at)
+        }
         if (!CollectFlags.active(this, CollectItem.APP_OPEN)) return
         persistAppSwitch("app_open", opened.packageName, opened.at)
     }

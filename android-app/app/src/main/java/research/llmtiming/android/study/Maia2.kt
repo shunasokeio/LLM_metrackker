@@ -27,12 +27,14 @@ object Maia2 {
     const val INSTRUCTIONS_MOMENTARY =
         "Please indicate how often each statement applies to you at this moment."
 
+    const val OPTION_COUNT = 5
+
+    /** 1 = Never … 5 = Always. Trait and state use the same five points. */
     val optionLabels: List<String> = listOf(
         "Never",
-        "Very Rarely",
         "Rarely",
         "Occasionally",
-        "Very Frequently",
+        "Often",
         "Always"
     )
 
@@ -125,28 +127,31 @@ object Maia2 {
 
     val items: List<MaiaItem> = sections.flatMap { it.items }
 
-    /** One “at this moment” item from each of the eight domains. */
-    val momentaryItems: List<MaiaItem> = listOf(
-        item(3, "At this moment I notice where in my body I am comfortable."),
-        item(6, "At this moment I distract myself from sensations of discomfort.", reverse = true),
+    val focusSections: List<MaiaSection> = listOf(sections[2], sections[5], sections[7])
+
+    /** End-of-day trait form: Not-Worrying, Self-Regulation, Trusting. */
+    val traitItems: List<MaiaItem> = focusSections.flatMap { it.items }
+
+    /**
+     * One published-style momentary item per focus domain.
+     * Not-Worrying stays reverse-scored, matching item 12 on the full form.
+     */
+    val stateItems: List<MaiaItem> = listOf(
         item(
             12,
-            "At this moment I feel discomfort and start to worry that something is wrong.",
+            "At the moment, I feel discomfort and start to worry that something is wrong.",
             reverse = true
         ),
-        item(
-            17,
-            "At this moment there is a lot going on around me but I can maintain awareness of my inner bodily sensations."
-        ),
-        item(27, "At this moment I notice how my body changes when I feel happy or joyful."),
-        item(30, "At this moment I can use my breath to reduce tension."),
-        item(34, "At this moment I listen to my body to inform me about what to do."),
-        item(36, "At this moment I feel my body is a safe place.")
+        item(36, "At this moment, I feel my body is a safe place."),
+        item(30, "At this moment, I can use my breath to reduce tension.")
     )
 
+    val momentaryItems: List<MaiaItem> get() = stateItems
+
     fun optionScore(item: MaiaItem, neverToAlwaysIndex: Int): Int {
-        require(neverToAlwaysIndex in 0..5)
-        return if (item.reverseScored) 5 - neverToAlwaysIndex else neverToAlwaysIndex
+        require(neverToAlwaysIndex in 0 until OPTION_COUNT)
+        val score = neverToAlwaysIndex + 1
+        return if (item.reverseScored) (OPTION_COUNT + 1) - score else score
     }
 
     fun optionCaption(item: MaiaItem, neverToAlwaysIndex: Int): String {
@@ -162,7 +167,7 @@ object Maia2 {
 
     fun scoreSummary(scoresByItem: Map<Int, Int>): String {
         return buildString {
-            append("Each subscale is scored as the average of its items, so every subscale score ranges from 0 to 5. The MAIA-2 has no total score: it is interpreted from the pattern across the eight subscale scores.\n")
+            append("Each subscale is the average of its items, from 1 to 5. These three domains are scored separately. There is no total score.\n")
             for (section in sections) {
                 val avg = subscaleAverage(section, scoresByItem)
                 append("\nDOMAIN ${section.domain} ${section.name}: ")

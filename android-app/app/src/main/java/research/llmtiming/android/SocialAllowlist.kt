@@ -15,7 +15,8 @@ object SocialAllowlist {
         "com.zhiliaoapp.musically",
         "com.ss.android.ugc.trill",
         "com.snapchat.android",
-        "com.whatsapp"
+        "com.whatsapp",
+        "com.Slack"
     )
 
     fun contains(packageName: CharSequence?): Boolean {

@@ -95,24 +95,25 @@ class HubActivity : AppCompatActivity() {
 
     private fun bindMaiaProgress() {
         val state = MaiaPrompts.state(this)
-        val count = state.doneCount()
-        val dots = listOf(binding.dotMaia0, binding.dotMaia1, binding.dotMaia2)
-        for (i in dots.indices) {
-            dots[i].setBackgroundResource(
-                if (state.isDone(i)) R.drawable.maia_dot_filled else R.drawable.maia_dot_empty
-            )
+        listOf(binding.dotMaia0, binding.dotMaia1, binding.dotMaia2).forEach {
+            it.visibility = android.view.View.GONE
         }
-        binding.labelMaiaCount.text = getString(R.string.maia_today_count, count)
+        binding.labelMaiaCount.text = getString(
+            R.string.maia_today_count,
+            state.stateDoneCount(),
+            MaiaSchedule.STATE_HOUR_COUNT
+        )
         val next = state.nextIncomplete()
         binding.buttonMaia.isEnabled = next >= 0
         binding.buttonMaia.text = when {
             next < 0 -> getString(R.string.maia_today_done)
-            MaiaSchedule.isFullForm(next) -> getString(R.string.maia_take)
+            MaiaSchedule.isTrait(next) -> getString(R.string.maia_take)
             else -> getString(R.string.maia_take_brief)
         }
         binding.labelMaiaStatus.text = when {
-            next < 0 -> getString(R.string.maia_hub_done)
-            MaiaSchedule.isFullForm(next) -> getString(R.string.maia_hub_todo)
+            next < 0 && state.traitDone() -> getString(R.string.maia_hub_done)
+            next < 0 -> getString(R.string.maia_hub_wait)
+            MaiaSchedule.isTrait(next) -> getString(R.string.maia_hub_todo)
             else -> getString(R.string.maia_hub_brief)
         }
     }

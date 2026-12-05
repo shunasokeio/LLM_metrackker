@@ -13,6 +13,7 @@ import research.llmtiming.android.R
 object MaiaNotifier {
     const val CHANNEL_ID = "maia_prompts"
     const val EXTRA_SLOT = "maia_slot"
+    const val EXTRA_EXTENSIVE = "maia_extensive"
 
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < 26) return
@@ -25,16 +26,18 @@ object MaiaNotifier {
         manager.createNotificationChannel(channel)
     }
 
-    fun show(context: Context, slot: Int) {
+    fun show(context: Context, slot: Int, extensive: Boolean = false, now: Long = System.currentTimeMillis()) {
         ensureChannel(context)
-        val full = MaiaSchedule.isFullForm(slot)
+        val full = !extensive && MaiaSchedule.isFullForm(slot)
+        val request = if (extensive) (now and 0x7fffffff).toInt() else slot
         val launch = Intent(context, Maia2Activity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra(EXTRA_SLOT, slot)
+            putExtra(EXTRA_EXTENSIVE, extensive)
         }
         val pending = PendingIntent.getActivity(
             context,
-            slot,
+            request,
             launch,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -50,7 +53,8 @@ object MaiaNotifier {
             .setAutoCancel(true)
             .build()
         try {
-            NotificationManagerCompat.from(context).notify(1000 + slot, notification)
+            val id = if (extensive) 2000 + (request and 0xfff) else 1000 + slot
+            NotificationManagerCompat.from(context).notify(id, notification)
         } catch (_: SecurityException) {
             // POST_NOTIFICATIONS not granted
         }

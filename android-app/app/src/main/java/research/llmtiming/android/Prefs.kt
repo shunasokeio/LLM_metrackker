@@ -21,6 +21,7 @@ object Prefs {
     private const val KEY_MAIA_TIMES = "maia2_times"
     private const val KEY_MAIA_DONE_SLOTS = "maia2_done_slots"
     private const val KEY_MAIA_NOTIFIED_SLOTS = "maia2_notified_slots"
+    private const val KEY_MAIA_FOLLOWUP_SLOTS = "maia2_followup_slots"
     private const val KEY_AUTH_UID = "auth_uid"
     private const val KEY_AUTH_EMAIL = "auth_email"
     private const val KEY_AUTH_ID_TOKEN = "auth_id_token"
@@ -172,6 +173,13 @@ object Prefs {
 
     fun setMaiaNotifiedSlots(context: Context, mask: Int) {
         prefs(context).edit().putInt(KEY_MAIA_NOTIFIED_SLOTS, mask).apply()
+    }
+
+    fun maiaFollowupSlots(context: Context): Int =
+        prefs(context).getInt(KEY_MAIA_FOLLOWUP_SLOTS, 0)
+
+    fun setMaiaFollowupSlots(context: Context, mask: Int) {
+        prefs(context).edit().putInt(KEY_MAIA_FOLLOWUP_SLOTS, mask).apply()
     }
 
     fun authUid(context: Context): String =

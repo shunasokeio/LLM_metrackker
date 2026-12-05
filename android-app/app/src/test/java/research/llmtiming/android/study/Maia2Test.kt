@@ -40,11 +40,11 @@ class Maia2Test {
         }
         val item1 = Maia2.items[0]
         val item5 = Maia2.items[4]
-        assertEquals("0  NEVER", Maia2.optionCaption(item1, 0))
-        assertEquals("5  ALWAYS", Maia2.optionCaption(item1, 5))
+        assertEquals("1  NEVER", Maia2.optionCaption(item1, 0))
+        assertEquals("5  ALWAYS", Maia2.optionCaption(item1, 4))
         assertEquals("5  NEVER", Maia2.optionCaption(item5, 0))
-        assertEquals("0  ALWAYS", Maia2.optionCaption(item5, 5))
-        assertEquals(0, Maia2.optionScore(item1, 0))
+        assertEquals("1  ALWAYS", Maia2.optionCaption(item5, 4))
+        assertEquals(1, Maia2.optionScore(item1, 0))
         assertEquals(5, Maia2.optionScore(item5, 0))
     }
 
@@ -60,13 +60,11 @@ class Maia2Test {
     }
 
     @Test
-    fun momentaryHasOneItemPerDomainWithOriginalReverseFlags() {
-        assertEquals(8, Maia2.momentaryItems.size)
-        assertEquals(listOf(3, 6, 12, 17, 27, 30, 34, 36), Maia2.momentaryItems.map { it.number })
-        assertTrue(Maia2.momentaryItems[1].reverseScored)
-        assertTrue(Maia2.momentaryItems[2].reverseScored)
-        assertTrue(Maia2.momentaryItems[0].text.startsWith("At this moment"))
-        val scores = Maia2.momentaryItems.associate { it.number to 3 }
-        assertEquals(3.0, Maia2.subscaleAverage(Maia2.sections[0], scores)!!, 0.001)
+    fun stateFormIsThreeFocusDomainsAndTraitFormIsTwelve() {
+        assertEquals(12, Maia2.traitItems.size)
+        assertEquals(listOf(11, 12, 13, 14, 15, 28, 29, 30, 31, 35, 36, 37), Maia2.traitItems.map { it.number })
+        assertEquals(listOf(12, 36, 30), Maia2.stateItems.map { it.number })
+        assertTrue(Maia2.stateItems[0].reverseScored)
+        assertTrue(Maia2.stateItems[0].text.startsWith("At the moment"))
     }
 }

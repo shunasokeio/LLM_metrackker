@@ -123,42 +123,43 @@
     <string name="hub_phone_heading">Phone use</string>
     <string name="hub_phone_top_unknown">not enough usage-access data yet</string>
     <string name="hub_sns_heading">Social apps</string>
-    <string name="hub_sns_apps">Instagram, X, LINE, Facebook, TikTok, Snapchat, WhatsApp</string>
+    <string name="hub_sns_apps">Instagram, X, LINE, Facebook, TikTok, Snapchat, WhatsApp, Slack</string>
     <string name="hub_usage_need_access">Usage access is off. Allow it above so screen, unlock, and app-open counts can be summarized.</string>
     <string name="hub_open_accessibility">Accessibility</string>
     <string name="hub_open_usage">Usage</string>
     <string name="hub_open_battery">Battery</string>
 
-    <string name="maia_take">Take questionnaire</string>
-    <string name="maia_take_brief">Take check-in (8 items)</string>
-    <string name="maia_today_done">All 3 done today</string>
-    <string name="maia_full_title">Multidimensional Assessment of Interoceptive Awareness - Version 2</string>
-    <string name="maia_brief_title">Body-awareness check-in</string>
-    <string name="maia_form_instructions">Below you will find a list of statements. Please indicate how often each statement applies to you generally in daily life.</string>
-    <string name="maia_brief_instructions">Please indicate how often each statement applies to you at this moment.</string>
-    <string name="maia_score_explanation">Each subscale is scored as the average of its items, from 0 to 5. MAIA-2 has no total score; interpret the eight subscale scores together.</string>
+    <string name="maia_take">Daily trait check (12 items)</string>
+    <string name="maia_take_brief">Right-now check (3 items)</string>
+    <string name="maia_today_done">Nothing due right now</string>
+    <string name="maia_full_title">Daily trait check · three MAIA-2 domains</string>
+    <string name="maia_brief_title">Right now · three questions</string>
+    <string name="maia_form_instructions">These 12 statements ask how often this applies to you generally in daily life. 1 is Never and 5 is Always.</string>
+    <string name="maia_brief_instructions">These 3 statements ask about this moment. 1 is Never and 5 is Always.</string>
+    <string name="maia_score_explanation">Each domain is the average of its answers, from 1 to 5. There is no total score.</string>
     <string name="maia_option">%1$d  %2$s</string>
     <string name="maia_retake">Retake questionnaire</string>
     <string name="maia_today_heading">Questionnaires today</string>
-    <string name="maia_today_count">%1$d / 3</string>
+    <string name="maia_today_count">State %1$d / %2$d today</string>
     <string name="maia_notify_channel">Questionnaire reminders</string>
     <string name="maia_notify_title">Time for a body-awareness check</string>
-    <string name="maia_notify_full">Please answer all 37 statements.</string>
-    <string name="maia_notify_brief">Eight short “at this moment” items, one per domain.</string>
+    <string name="maia_notify_full">12 statements about how you are in general: Not-Worrying, Self-Regulation, and Trusting.</string>
+    <string name="maia_notify_brief">3 questions about this moment.</string>
     <string name="maia_short_title">MAIA-2 · SELF-REPORT</string>
     <string name="maia_instructions_heading">Instructions</string>
     <string name="maia_domain">DOMAIN %1$d  %2$s</string>
     <string name="maia_item">%1$d  %2$s</string>
     <string name="maia_submit">Submit questionnaire</string>
     <string name="maia_incomplete">Please answer every statement. Missing: %1$d item(s) — %2$s</string>
-    <string name="maia_incomplete_toast">Answer all 37 statements before submitting.</string>
-    <string name="maia_incomplete_brief_toast">Answer all 8 statements before submitting.</string>
+    <string name="maia_incomplete_toast">Answer all 12 statements before submitting.</string>
+    <string name="maia_incomplete_brief_toast">Answer all 3 statements before submitting.</string>
     <string name="maia_results_heading">Subscale scores</string>
     <string name="maia_done">Back to hub</string>
     <string name="maia_saved">Questionnaire saved for participant %1$s</string>
-    <string name="maia_hub_done">Three questionnaires finished for today.</string>
-    <string name="maia_hub_todo">First prompt today is the full 37-item MAIA-2.</string>
-    <string name="maia_hub_brief">This prompt is eight “at this moment” items, one from each domain.</string>
+    <string name="maia_hub_done">Today’s trait check is done, and this hour’s state check is done.</string>
+    <string name="maia_hub_wait">The next check is at the coming hour. The daily trait form is at 9:00.</string>
+    <string name="maia_hub_todo">The daily form is 12 trait items: Not-Worrying, Self-Regulation, and Trusting.</string>
+    <string name="maia_hub_brief">This check is 3 questions about this moment.</string>
 
     <string name="collect_app_open">App open</string>
     <string name="collect_app_open_detail">When a different app comes to focus</string>
@@ -199,7 +200,12 @@
         <item>Emotional Awareness</item><item>Self-Regulation</item><item>Body Listening</item><item>Trusting</item>
     </string-array>
     <string-array name="maia_options">
-        <item>Never</item><item>Very Rarely</item><item>Rarely</item><item>Occasionally</item><item>Very Frequently</item><item>Always</item>
+        <item>Never</item><item>Rarely</item><item>Occasionally</item><item>Often</item><item>Always</item>
+    </string-array>
+    <string-array name="maia_state_questions">
+        <item>At the moment, I feel discomfort and start to worry that something is wrong.</item>
+        <item>At this moment, I feel my body is a safe place.</item>
+        <item>At this moment, I can use my breath to reduce tension.</item>
     </string-array>
     <string-array name="maia_momentary_questions">
         <item>At this moment I notice where in my body I am comfortable.</item>
