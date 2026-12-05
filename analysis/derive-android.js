@@ -37,18 +37,33 @@ function readEventsFile(filePath) {
   return flattenExport(parsed);
 }
 
-function flattenExport(parsed) {
-  if (Array.isArray(parsed)) return parsed;
-  if (parsed && Array.isArray(parsed.events)) return parsed.events;
-  const out = [];
-  if (parsed && typeof parsed === 'object') {
-    for (const value of Object.values(parsed)) {
-      if (Array.isArray(value)) out.push(...value);
-      else if (value && Array.isArray(value.events)) out.push(...value.events);
-      else if (value && value.event_type) out.push(value);
-    }
+function expandDoc(doc) {
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return [];
+  if (Array.isArray(doc.events)) {
+    return doc.events.flatMap((child) => expandDoc(child).map((event) => ({
+      participant_id: doc.participant_id,
+      study_id: doc.study_id,
+      platform: doc.platform || 'android',
+      ...event
+    })));
   }
-  return out;
+  if (doc.event_type) return [doc];
+  return [];
+}
+
+function flattenExport(parsed) {
+  if (Array.isArray(parsed)) return parsed.flatMap(expandDoc);
+  if (parsed && typeof parsed === 'object') {
+    const direct = expandDoc(parsed);
+    if (direct.length) return direct;
+    const out = [];
+    for (const value of Object.values(parsed)) {
+      if (Array.isArray(value)) out.push(...value.flatMap(expandDoc));
+      else out.push(...expandDoc(value));
+    }
+    return out;
+  }
+  return [];
 }
 
 function collectInputFiles(inputPath) {

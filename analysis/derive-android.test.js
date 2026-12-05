@@ -1,7 +1,7 @@
 'use strict';
 
 const { describe, it, assert } = require('../native-app/test/harness');
-const { pairSessions, burstsFromTimestamps, deriveFromEvents } = require('./derive-android');
+const { pairSessions, burstsFromTimestamps, deriveFromEvents, flattenExport } = require('./derive-android');
 
 describe('android derived timing features', () => {
   it('ends an app_open session when the next app comes to focus', () => {
@@ -89,5 +89,26 @@ describe('android derived timing features', () => {
     assert.equal(gpt.prompt_length_proxy[0], 2);
     assert.equal(gpt.inter_message_interval_ms[0], 2800);
     assert.ok(gpt.limitations.some((line) => line.includes('not a clean response-latency')));
+  });
+
+  it('expands an hourly batch document into individual events', () => {
+    const events = flattenExport([
+      {
+        participant_id: 'uid-1',
+        study_id: 'TEST-CYB-001',
+        platform: 'android',
+        uploaded_at: 50,
+        events: [
+          { timestamp: 10, module: 'llm', event_type: 'session_start', app_package: 'com.openai.chatgpt' },
+          { timestamp: 11, module: 'llm', event_type: 'text_change_event', app_package: 'com.openai.chatgpt' }
+        ]
+      },
+      { timestamp: 12, event_type: 'session_end', participant_id: 'uid-1', platform: 'android', app_package: 'com.openai.chatgpt' }
+    ]);
+    assert.equal(events.length, 3);
+    assert.equal(events[0].participant_id, 'uid-1');
+    assert.equal(events[0].study_id, 'TEST-CYB-001');
+    assert.equal(events[1].event_type, 'text_change_event');
+    assert.equal(events[2].event_type, 'session_end');
   });
 });

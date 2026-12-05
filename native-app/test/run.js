@@ -14,6 +14,7 @@ for (const file of files) {
 
 require(path.join(__dirname, '..', '..', 'analysis', 'derive.test.js'));
 require(path.join(__dirname, '..', '..', 'analysis', 'derive-android.test.js'));
+require(path.join(__dirname, '..', '..', 'analysis', 'export-firestore.test.js'));
 require(path.join(__dirname, '..', '..', 'android-app', 'test', 'privacy.test.js'));
 
 run();

@@ -59,7 +59,7 @@ describe('android privacy constraints', () => {
     assert.ok(src.includes('ownedBy(it, tokens.uid)'));
     assert.ok(src.includes('"module" to module'));
     assert.ok(src.includes('"study_id" to'));
-    assert.ok(rest.includes('users/$uid/events/'));
+    assert.ok(rest.includes('users/$uid/batches/'));
     assert.equal(/"email" to email/.test(rest), false);
     assert.equal(/collection\("study"\)/.test(src), false);
   });

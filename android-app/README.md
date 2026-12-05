@@ -42,7 +42,7 @@ Firestore documents at `users/{uid}/events/{auto_id}`. Every row has `module` (`
 }
 ```
 
-Events are written first to a local Room queue, then uploaded in hourly batches (and when you tap Upload now). LLM session start/end also flush the queue. Offline periods are buffered locally. Typing events are never uploaded one-by-one.
+Events are written first to a local Room queue. About once an hour, and when you tap Upload now, the phone writes **one** Firestore document at `users/{uid}/batches/{id}` containing the queued events (split only if that document would pass 400 events or ~700 KB). The profile document is written at sign-in, and again only if the study id in the app changes. After the queue is empty, the hourly job does not call Firestore. If logging has been off for a day, it also stops retrying the profile. Offline periods stay in the local queue until the next upload.
 
 ## What is never collected
 
@@ -147,7 +147,7 @@ If the OS kills the service, the start/stop preference is kept. Re-enable the ac
 2. Enable **Email/Password** Authentication (Anonymous is not used).
 3. Deploy `firestore.rules` from this folder.
 
-User profiles are `users/{uid}` (`email`, `created_at`, `study_id`). All timing and questionnaire rows are create-only at `users/{uid}/events/{eventId}` with `module` (`llm` / `phone` / `sns` / `maia2` / `system`), `event_type`, `participant_id`, `platform`, `app_package`, and optional duration/scores/`note`. Sign-in and upload use HTTPS to Identity Toolkit and Firestore (no Google Play services). The phone queues locally and uploads in hourly batches (or **Upload queued events now**). Lab exports use the Firebase Admin / Console path (bypasses client rules).
+User profiles are `users/{uid}` (`email`, `created_at`, `study_id`). New uploads are create-only batch documents at `users/{uid}/batches/{batchId}`: `participant_id`, `study_id`, `platform`, `uploaded_at`, and an `events` list of the same timing fields as before (`timestamp`, `module`, `event_type`, `app_package`, and optional scores, duration, `note`). Older builds still write one document per event at `users/{uid}/events/{eventId}`. Deploy `firestore.rules` before installing a build that writes batches. Sign-in and upload use HTTPS to Identity Toolkit and Firestore (no Google Play services). Lab exports use the Firebase Admin / Console path (bypasses client rules). `analysis/derive-android.js` expands a batch document back into individual events.
 
 Do not commit a real `google-services.json`.
 
@@ -205,7 +205,7 @@ analysis/derive-android.js   Off-device burst / IMI metrics
 
 | Risk | Mitigation |
 |---|---|
-| Accidental capture of typed text | Never call `getText()` / CharSequence APIs; Room/Firestore schema has no text field; rules reject extra keys |
+| Accidental capture of typed text | Never call `getText()` / CharSequence APIs; Room/Firestore schema has no text field; rules reject extra keys on each document. A batch document's event list is built only from those timing fields before upload |
 | Events from banking / messaging apps | `packageNames` metadata + `Allowlist.contains` before any other handling |
 | Over-collection | Default logging off; in-app pause independent of the OS grant |
 | Silent data loss | Battery-optimization warning; restore start/stop preference if the service is killed |

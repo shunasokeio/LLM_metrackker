@@ -37,6 +37,30 @@ service cloud.firestore {
           ]);
         allow read, update, delete: if false;
       }
+
+      // One document per upload. Rules cannot loop over a list, so each nested
+      // event map is checked in the app (EventBatch) before this write.
+      match /batches/{batchId} {
+        allow create: if request.auth != null
+          && request.auth.uid == uid
+          && request.resource.data.participant_id == uid
+          && request.resource.data.platform == "android"
+          && request.resource.data.study_id is string
+          && request.resource.data.study_id.size() > 0
+          && request.resource.data.study_id.size() < 80
+          && request.resource.data.uploaded_at is int
+          && request.resource.data.events is list
+          && request.resource.data.events.size() > 0
+          && request.resource.data.events.size() <= 400
+          && request.resource.data.keys().hasOnly([
+            "participant_id",
+            "study_id",
+            "platform",
+            "uploaded_at",
+            "events"
+          ]);
+        allow read, update, delete: if false;
+      }
     }
   }
 }

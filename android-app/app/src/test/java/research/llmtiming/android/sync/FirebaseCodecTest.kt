@@ -20,6 +20,21 @@ class FirebaseCodecTest {
     }
 
     @Test
+    fun encodesEventListAsOneArray() {
+        val fields = FirebaseCodec.firestoreFields(
+            mapOf(
+                "events" to listOf(
+                    mapOf("timestamp" to 5L, "module" to "llm")
+                )
+            )
+        )
+        val values = fields.getJSONObject("events").getJSONObject("arrayValue").getJSONArray("values")
+        val nested = values.getJSONObject(0).getJSONObject("mapValue").getJSONObject("fields")
+        assertEquals("5", nested.getJSONObject("timestamp").getString("integerValue"))
+        assertEquals("llm", nested.getJSONObject("module").getString("stringValue"))
+    }
+
+    @Test
     fun parsesIdentityToolkitErrors() {
         val raw = """{"error":{"code":400,"message":"EMAIL_EXISTS","errors":[{"message":"EMAIL_EXISTS"}]}}"""
         assertEquals("EMAIL_EXISTS", FirebaseCodec.errorCode(raw))

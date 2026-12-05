@@ -9,6 +9,8 @@ object Prefs {
     private const val KEY_PARTICIPANT_LOCKED = "participant_id_locked"
     private const val KEY_STUDY_CODE = "study_code"
     private const val KEY_LOGGING = "logging_enabled"
+    private const val KEY_LOGGING_DISABLED_AT = "logging_disabled_at_ms"
+    private const val KEY_PROFILE_STUDY = "profile_study_id_synced"
     private const val KEY_CONSENT = "test_consent"
     private const val KEY_USAGE_CURSOR = "usage_event_cursor_ms"
     private const val KEY_USAGE_INGEST_AT = "usage_ingest_at_ms"
@@ -72,7 +74,24 @@ object Prefs {
         prefs(context).getBoolean(KEY_LOGGING, false)
 
     fun setLoggingEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean(KEY_LOGGING, enabled).apply()
+        val edit = prefs(context).edit().putBoolean(KEY_LOGGING, enabled)
+        if (enabled) edit.remove(KEY_LOGGING_DISABLED_AT)
+        else if (isLoggingEnabled(context)) edit.putLong(KEY_LOGGING_DISABLED_AT, System.currentTimeMillis())
+        edit.apply()
+    }
+
+    fun loggingDisabledAt(context: Context): Long =
+        prefs(context).getLong(KEY_LOGGING_DISABLED_AT, 0L)
+
+    fun setLoggingDisabledAt(context: Context, timestamp: Long) {
+        prefs(context).edit().putLong(KEY_LOGGING_DISABLED_AT, timestamp).apply()
+    }
+
+    fun syncedStudyId(context: Context): String =
+        prefs(context).getString(KEY_PROFILE_STUDY, "") ?: ""
+
+    fun setSyncedStudyId(context: Context, studyId: String) {
+        prefs(context).edit().putString(KEY_PROFILE_STUDY, studyId).apply()
     }
 
     fun isCollectEnabled(context: Context, item: CollectItem): Boolean =

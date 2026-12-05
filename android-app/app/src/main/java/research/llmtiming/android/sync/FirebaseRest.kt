@@ -71,26 +71,21 @@ class FirebaseRest(
         patchDocument(tokens.idToken, path, fields)
     }
 
-    suspend fun uploadEvents(idToken: String, uid: String, rows: List<Map<String, Any>>): Unit =
+    suspend fun uploadBatch(idToken: String, uid: String, document: Map<String, Any>): Unit =
         withContext(Dispatchers.IO) {
-            if (rows.isEmpty()) return@withContext
-            val writes = JSONArray()
-            for (row in rows) {
-                val name =
-                    "projects/$projectId/databases/(default)/documents/users/$uid/events/${UUID.randomUUID()}"
-                writes.put(
-                    JSONObject().put(
-                        "update",
-                        JSONObject()
-                            .put("name", name)
-                            .put("fields", FirebaseCodec.firestoreFields(row))
-                    )
+            val name =
+                "projects/$projectId/databases/(default)/documents/users/$uid/batches/${UUID.randomUUID()}"
+            val write = JSONObject()
+                .put(
+                    "update",
+                    JSONObject()
+                        .put("name", name)
+                        .put("fields", FirebaseCodec.firestoreFields(document))
                 )
-            }
             val raw = http(
                 method = "POST",
                 url = "https://firestore.googleapis.com/v1/projects/$projectId/databases/(default)/documents:commit",
-                body = JSONObject().put("writes", writes).toString(),
+                body = JSONObject().put("writes", JSONArray().put(write)).toString(),
                 contentType = "application/json",
                 bearer = idToken
             )
@@ -177,17 +172,26 @@ class FirebaseRest(
 object FirebaseCodec {
     fun firestoreFields(map: Map<String, Any>): JSONObject {
         val fields = JSONObject()
-        for ((key, value) in map) {
-            fields.put(
-                key,
-                when (value) {
-                    is Number -> JSONObject().put("integerValue", value.toLong().toString())
-                    is Boolean -> JSONObject().put("booleanValue", value)
-                    else -> JSONObject().put("stringValue", value.toString())
-                }
-            )
-        }
+        for ((key, value) in map) fields.put(key, firestoreValue(value))
         return fields
+    }
+
+    fun firestoreValue(value: Any?): JSONObject = when (value) {
+        is Number -> JSONObject().put("integerValue", value.toLong().toString())
+        is Boolean -> JSONObject().put("booleanValue", value)
+        is Map<*, *> -> {
+            val fields = JSONObject()
+            for ((key, nested) in value) {
+                if (nested != null) fields.put(key.toString(), firestoreValue(nested))
+            }
+            JSONObject().put("mapValue", JSONObject().put("fields", fields))
+        }
+        is List<*> -> {
+            val values = JSONArray()
+            for (item in value) if (item != null) values.put(firestoreValue(item))
+            JSONObject().put("arrayValue", JSONObject().put("values", values))
+        }
+        else -> JSONObject().put("stringValue", value?.toString() ?: "")
     }
 
     fun parseAuth(raw: String): AuthTokens {

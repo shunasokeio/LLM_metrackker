@@ -33,11 +33,13 @@ object AuthSession {
 
     suspend fun saveSession(context: Context, tokens: AuthTokens) {
         val stored = persistTokens(context, tokens)
+        val studyId = Prefs.ensureStudyId(context)
         FirebaseRest.from(context).upsertProfile(
             tokens = stored,
-            studyId = Prefs.ensureStudyId(context),
+            studyId = studyId,
             createdAt = System.currentTimeMillis()
         )
+        Prefs.setSyncedStudyId(context, studyId)
     }
 
     suspend fun validTokens(context: Context): AuthTokens? {
