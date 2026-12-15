@@ -8,24 +8,26 @@ data class MaiaDayState(
     val times: LongArray,
     val done: Int,
     val notified: Int,
-    val followup: Int
+    val followup: Int,
+    val stateFilled: Int
 ) {
     fun isDone(slot: Int): Boolean = done and (1 shl slot) != 0
     fun isNotified(slot: Int): Boolean = notified and (1 shl slot) != 0
     fun hasFollowup(slot: Int): Boolean = followup and (1 shl slot) != 0
     fun doneCount(): Int = (0 until MaiaSchedule.SLOT_COUNT).count { isDone(it) }
-    fun stateDoneCount(): Int = (1 until MaiaSchedule.SLOT_COUNT).count { isDone(it) }
+    fun stateDoneCount(): Int = stateFilled
+    fun scheduledRemaining(): Int = (0 until MaiaSchedule.SLOT_COUNT).count { !isDone(it) }
     fun traitDone(): Boolean = isDone(MaiaSchedule.TRAIT_SLOT)
 
     /**
-     * Hourly state check, unless an extensive-use form was already shown this hour.
-     * The 09:00 trait form stays available until it is submitted.
+     * Until today's full MAIA is submitted, that form is the one to open.
+     * After that, the hourly state check, unless an extensive-use form was already shown.
      */
     fun nextIncomplete(now: Long = System.currentTimeMillis()): Int {
         val hour = MaiaSchedule.hourOf(now)
+        if (hour >= MaiaSchedule.TRAIT_HOUR && !traitDone()) return MaiaSchedule.TRAIT_SLOT
         val stateSlot = MaiaSchedule.stateSlotForHour(hour)
         if (stateSlot != null && !isDone(stateSlot) && !hasFollowup(stateSlot)) return stateSlot
-        if (hour >= MaiaSchedule.TRAIT_HOUR && !traitDone()) return MaiaSchedule.TRAIT_SLOT
         return -1
     }
 }
@@ -41,14 +43,16 @@ object MaiaPrompts {
             Prefs.setMaiaDoneSlots(context, 0)
             Prefs.setMaiaNotifiedSlots(context, 0)
             Prefs.setMaiaFollowupSlots(context, 0)
-            return MaiaDayState(today, times, 0, 0, 0)
+            Prefs.setMaiaStateFilled(context, 0)
+            return MaiaDayState(today, times, 0, 0, 0, 0)
         }
         return MaiaDayState(
             today,
             storedTimes,
             Prefs.maiaDoneSlots(context),
             Prefs.maiaNotifiedSlots(context),
-            Prefs.maiaFollowupSlots(context)
+            Prefs.maiaFollowupSlots(context),
+            Prefs.maiaStateFilled(context)
         )
     }
 
@@ -62,6 +66,10 @@ object MaiaPrompts {
     fun markNotified(context: Context, slot: Int) {
         if (slot !in 0 until MaiaSchedule.SLOT_COUNT) return
         Prefs.setMaiaNotifiedSlots(context, Prefs.maiaNotifiedSlots(context) or (1 shl slot))
+    }
+
+    fun markStateAnswered(context: Context) {
+        Prefs.setMaiaStateFilled(context, Prefs.maiaStateFilled(context) + 1)
     }
 
     fun markFollowup(context: Context, slot: Int) {

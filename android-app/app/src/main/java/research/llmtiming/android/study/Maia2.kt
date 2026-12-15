@@ -127,23 +127,32 @@ object Maia2 {
 
     val items: List<MaiaItem> = sections.flatMap { it.items }
 
-    val focusSections: List<MaiaSection> = listOf(sections[2], sections[5], sections[7])
+    val focusSections: List<MaiaSection> = sections
 
-    /** End-of-day trait form: Not-Worrying, Self-Regulation, Trusting. */
-    val traitItems: List<MaiaItem> = focusSections.flatMap { it.items }
+    /** Morning trait form: every MAIA-2 item, all eight domains. */
+    val traitItems: List<MaiaItem> = items
 
     /**
-     * One published-style momentary item per focus domain.
-     * Not-Worrying stays reverse-scored, matching item 12 on the full form.
+     * One momentary item per domain. Not-Distracting and Not-Worrying stay
+     * reverse-scored, matching items 6 and 12 on the trait form.
+     * The activity shuffles this list each time the form opens.
      */
     val stateItems: List<MaiaItem> = listOf(
+        item(3, "At this moment I notice where in my body I am comfortable."),
+        item(6, "At this moment I distract myself from sensations of discomfort.", reverse = true),
         item(
             12,
-            "At the moment, I feel discomfort and start to worry that something is wrong.",
+            "At this moment I feel discomfort and start to worry that something is wrong.",
             reverse = true
         ),
-        item(36, "At this moment, I feel my body is a safe place."),
-        item(30, "At this moment, I can use my breath to reduce tension.")
+        item(
+            17,
+            "At this moment there is a lot going on around me but I can maintain awareness of my inner bodily sensations."
+        ),
+        item(27, "At this moment I notice how my body changes when I feel happy or joyful."),
+        item(30, "At this moment I can use my breath to reduce tension."),
+        item(34, "At this moment I listen to my body to inform me about what to do."),
+        item(36, "At this moment I feel my body is a safe place.")
     )
 
     val momentaryItems: List<MaiaItem> get() = stateItems

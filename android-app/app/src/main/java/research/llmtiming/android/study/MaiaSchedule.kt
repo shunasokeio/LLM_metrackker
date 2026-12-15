@@ -15,6 +15,8 @@ object MaiaSchedule {
     const val SLOT_COUNT = 1 + STATE_HOUR_COUNT
     const val TRAIT_HOUR = 9
     const val EXTENSIVE_USE_MS = 10L * 60L * 1000L
+    const val TRAIT_CATCHUP_MS = 60L * 60L * 1000L
+    const val STATE_CATCHUP_MS = 20L * 60L * 1000L
 
     fun isTrait(slot: Int): Boolean = slot == TRAIT_SLOT
 

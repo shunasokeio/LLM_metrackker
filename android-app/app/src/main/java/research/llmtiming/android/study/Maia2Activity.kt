@@ -19,6 +19,8 @@ class Maia2Activity : AppCompatActivity() {
     private var slot: Int = 0
     private var brief: Boolean = false
     private var extensive: Boolean = false
+    private var stateOrder: IntArray? = null
+    private var displayItems: List<MaiaItem?>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -28,6 +30,10 @@ class Maia2Activity : AppCompatActivity() {
         binding.buttonLanguage.setOnClickListener { LanguagePicker.show(this) }
         binding.buttonMaiaSubmit.setOnClickListener { onSubmit() }
         binding.buttonMaiaDone.setOnClickListener { finish() }
+        if (savedInstanceState != null) {
+            stateOrder = savedInstanceState.getIntArray(ORDER_STATE)
+            displayItems = decodeOrder(savedInstanceState.getIntArray(ORDER_STATE))
+        }
         applyIntent(intent)
         if (savedInstanceState != null) restoreAnswers(savedInstanceState)
     }
@@ -35,11 +41,14 @@ class Maia2Activity : AppCompatActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        stateOrder = null
+        displayItems = null
         applyIntent(intent)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putInt(SLOT_STATE, slot)
+        displayItems?.let { outState.putIntArray(ORDER_STATE, encodeOrder(it)) }
         outState.putBoolean(SUBMITTED_STATE, binding.blockResults.visibility == View.VISIBLE)
         outState.putIntegerArrayList(ANSWERS_STATE, ArrayList(formItems().map { item ->
             val group = groups[item.number]
@@ -50,6 +59,7 @@ class Maia2Activity : AppCompatActivity() {
     }
 
     private fun restoreAnswers(state: Bundle) {
+        displayItems = decodeOrder(state.getIntArray(ORDER_STATE))
         val previousSlot = state.getInt(SLOT_STATE, slot)
         if (previousSlot != slot) {
             slot = previousSlot
@@ -97,6 +107,9 @@ class Maia2Activity : AppCompatActivity() {
             }
             brief = !MaiaSchedule.isTrait(slot)
         }
+        if (displayItems == null) {
+            displayItems = shuffledForm()
+        }
         binding.labelMaiaTitle.setText(if (brief) R.string.maia_brief_title else R.string.maia_full_title)
         binding.labelMaiaInstructions.setText(
             if (brief) R.string.maia_brief_instructions else R.string.maia_form_instructions
@@ -107,25 +120,64 @@ class Maia2Activity : AppCompatActivity() {
     }
 
     private fun formItems(): List<MaiaItem> =
-        if (brief) Maia2.stateItems else Maia2.traitItems
+        (displayItems ?: shuffledForm()).filterNotNull()
+
+    private fun shuffledForm(): List<MaiaItem?> {
+        val source = if (brief) Maia2.stateItems else Maia2.traitItems
+        val mixed = source.shuffled().map<MaiaItem, MaiaItem?> { it }.toMutableList()
+        mixed.add((0..mixed.size).random(), null)
+        return mixed
+    }
+
+    private fun encodeOrder(items: List<MaiaItem?>): IntArray =
+        items.map { it?.number ?: ATTENTION_NUMBER }.toIntArray()
+
+    private fun decodeOrder(order: IntArray?): List<MaiaItem?>? {
+        if (order == null) return null
+        val byNumber = (Maia2.traitItems + Maia2.stateItems).associateBy { it.number }
+        return order.map { number ->
+            if (number == ATTENTION_NUMBER) null
+            else byNumber[number] ?: return null
+        }
+    }
 
     private fun renderForm() {
         binding.containerQuestions.removeAllViews()
         groups.clear()
         val domains = resources.getStringArray(R.array.maia_domains)
-        val selected = formItems().map { it.number }.toSet()
-        for (section in Maia2.focusSections) {
+        for (item in displayItems ?: shuffledForm()) {
+            if (item == null) {
+                binding.containerQuestions.addView(attentionRow())
+                continue
+            }
+            val section = Maia2.sections.first { section -> section.items.any { it.number == item.number } }
             val header = layoutInflater.inflate(
                 R.layout.item_maia_section,
                 binding.containerQuestions,
                 false
             ) as TextView
-            header.text = getString(R.string.maia_domain, section.domain, domains[section.domain - 1])
+            header.text = domains[section.domain - 1]
             binding.containerQuestions.addView(header)
-            for (item in section.items.filter { it.number in selected }) {
-                binding.containerQuestions.addView(questionRow(item))
-            }
+            binding.containerQuestions.addView(questionRow(item))
         }
+    }
+
+    private fun attentionRow(): View {
+        val row = layoutInflater.inflate(R.layout.item_maia_question, binding.containerQuestions, false)
+        row.findViewById<TextView>(R.id.labelMaiaQuestion).text = getString(R.string.maia_attention)
+        val group = row.findViewById<RadioGroup>(R.id.groupMaiaOptions)
+        val options = resources.getStringArray(R.array.maia_options)
+        for (index in options.indices) {
+            val button = RadioButton(this).apply {
+                id = View.generateViewId()
+                text = getString(R.string.maia_option, index + 1, options[index])
+                tag = index
+                minHeight = (48 * resources.displayMetrics.density).toInt()
+            }
+            group.addView(button)
+        }
+        groups[ATTENTION_NUMBER] = group
+        return row
     }
 
     private fun questionRow(item: MaiaItem): View {
@@ -143,7 +195,7 @@ class Maia2Activity : AppCompatActivity() {
         for (index in options.indices) {
             val button = RadioButton(this).apply {
                 id = View.generateViewId()
-                text = getString(R.string.maia_option, Maia2.optionScore(item, index), options[index])
+                text = getString(R.string.maia_option, index + 1, options[index])
                 tag = index
                 minHeight = (48 * resources.displayMetrics.density).toInt()
             }
@@ -157,6 +209,10 @@ class Maia2Activity : AppCompatActivity() {
         val items = formItems()
         val answers = linkedMapOf<Int, Int>()
         val missing = mutableListOf<Int>()
+        val attention = groups[ATTENTION_NUMBER]
+        if (attention != null && attention.checkedRadioButtonId == View.NO_ID) {
+            missing += ATTENTION_NUMBER
+        }
         for (item in items) {
             val group = groups[item.number] ?: continue
             val checkedId = group.checkedRadioButtonId
@@ -209,16 +265,32 @@ class Maia2Activity : AppCompatActivity() {
             val avg = Maia2.subscaleAverage(section, scoresByItem) ?: return@joinToString ""
             "${section.name}=${"%.2f".format(avg)}"
         }
+        val attentionGroup = groups[ATTENTION_NUMBER]
+        val attentionIndex = attentionGroup?.findViewById<RadioButton>(
+            attentionGroup.checkedRadioButtonId
+        )?.tag as? Int
+        val attentionPass = attentionIndex == ATTENTION_EXPECTED
         StudyLog.record(
             this,
             module = "maia2",
             eventType = "completed",
-            note = "slot=$slot form=$form source=$source;$summary",
+            note = "slot=$slot form=$form source=$source attention=" +
+                (if (attentionPass) "pass" else "fail") + ";$summary",
+            timestamp = ts
+        )
+        StudyLog.record(
+            this,
+            module = "maia2",
+            eventType = "attention",
+            nReport = (attentionIndex?.plus(1))?.toLong(),
+            note = "slot=$slot form=$form source=$source attention=" + if (attentionPass) "pass" else "fail",
             timestamp = ts
         )
         if (slot in 0 until MaiaSchedule.SLOT_COUNT) MaiaPrompts.markDone(this, slot)
+        if (brief) MaiaPrompts.markStateAnswered(this)
         Prefs.setMaiaSummary(this, localizedScoreSummary(scoresByItem))
         MaiaScheduler.ensure(this)
+        TrackingNotifier.update(this)
         UploadScheduler.enqueueNow(this)
         Toast.makeText(this, getString(R.string.maia_saved, pid.ifBlank { "—" }), Toast.LENGTH_SHORT).show()
     }
@@ -227,7 +299,8 @@ class Maia2Activity : AppCompatActivity() {
         val domains = resources.getStringArray(R.array.maia_domains)
         return buildString {
             append(getString(R.string.maia_score_explanation))
-            for (section in Maia2.focusSections) {
+            for (section in Maia2.sections) {
+                if (Maia2.subscaleAverage(section, scoresByItem) == null) continue
                 val average = Maia2.subscaleAverage(section, scoresByItem)
                 append('\n')
                 append(getString(R.string.maia_domain, section.domain, domains[section.domain - 1]))
@@ -241,5 +314,8 @@ class Maia2Activity : AppCompatActivity() {
         private const val SLOT_STATE = "maia_slot_state"
         private const val ANSWERS_STATE = "maia_answers_state"
         private const val SUBMITTED_STATE = "maia_submitted_state"
+        private const val ORDER_STATE = "maia_order_state"
+        private const val ATTENTION_NUMBER = -1
+        private const val ATTENTION_EXPECTED = 3
     }
 }

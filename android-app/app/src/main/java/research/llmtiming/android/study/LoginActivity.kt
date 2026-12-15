@@ -6,6 +6,7 @@ import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
+import research.llmtiming.android.Prefs
 import research.llmtiming.android.R
 import research.llmtiming.android.databinding.ActivityLoginBinding
 import research.llmtiming.android.sync.FirebaseRest
@@ -30,6 +31,11 @@ class LoginActivity : AppCompatActivity() {
         setBusy(true)
         lifecycleScope.launch {
             try {
+                val typed = binding.inputStudyId.text?.toString()?.trim().orEmpty()
+                Prefs.setStudyCode(
+                    this@LoginActivity,
+                    typed.ifBlank { ExperimentConfig.STUDY_ID }.take(79)
+                )
                 val tokens = FirebaseRest.from(this@LoginActivity).signInAnonymous()
                 AuthSession.saveSession(this@LoginActivity, tokens)
                 goNext()

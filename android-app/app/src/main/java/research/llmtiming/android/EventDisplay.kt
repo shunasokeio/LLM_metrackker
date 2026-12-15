@@ -23,6 +23,7 @@ object EventDisplay {
             EventRecord.CLIPBOARD_COPY -> R.string.event_title_copy
             EventRecord.CLIPBOARD_PASTE -> R.string.event_title_paste
             EventRecord.TAP -> R.string.event_title_tap
+            EventRecord.LONG_PRESS -> R.string.event_title_long_press
             EventRecord.SCROLL -> R.string.event_title_scroll
             else -> null
     }
@@ -37,6 +38,7 @@ object EventDisplay {
         EventRecord.CLIPBOARD_COPY -> R.string.event_detail_copy
         EventRecord.CLIPBOARD_PASTE -> R.string.event_detail_paste
         EventRecord.TAP -> R.string.event_detail_tap
+        EventRecord.LONG_PRESS -> R.string.event_detail_long_press
         EventRecord.SCROLL -> R.string.event_detail_scroll
         else -> R.string.event_detail_other
     }
@@ -56,7 +58,7 @@ object EventDisplay {
         EventRecord.TEXT_CHANGE -> R.color.primary
         EventRecord.TEXT_DELETE -> R.color.type_delete
         EventRecord.CLIPBOARD_COPY, EventRecord.CLIPBOARD_PASTE -> R.color.warning
-        EventRecord.TAP, EventRecord.SCROLL -> R.color.muted
+        EventRecord.TAP, EventRecord.LONG_PRESS, EventRecord.SCROLL -> R.color.muted
         else -> R.color.muted
     }
 }

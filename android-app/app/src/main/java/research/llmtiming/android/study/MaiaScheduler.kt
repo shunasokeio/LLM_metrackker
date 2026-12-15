@@ -14,29 +14,39 @@ object MaiaScheduler {
         MaiaNotifier.ensureChannel(app)
         val state = MaiaPrompts.state(app, now)
         val alarm = app.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val due = state.nextIncomplete(now)
         for (slot in 0 until MaiaSchedule.SLOT_COUNT) {
             cancel(alarm, app, slot)
             if (state.isDone(slot)) continue
+            if (!MaiaSchedule.isTrait(slot) && (state.hasFollowup(slot) || !state.traitDone())) {
+                val at = state.times.getOrElse(slot) { 0L }
+                if (at > now) setAlarm(alarm, app, slot, at)
+                continue
+            }
             val at = state.times.getOrElse(slot) { 0L }
             if (at <= 0L) continue
-            if (slot == due && !state.isNotified(slot) && !state.hasFollowup(slot) && at <= now) {
+            val due = at <= now && !state.isNotified(slot) &&
+                (MaiaSchedule.isTrait(slot) || now - at <= MaiaSchedule.STATE_CATCHUP_MS)
+            if (at > now) {
+                setAlarm(alarm, app, slot, at)
+            } else if (due) {
                 MaiaPrompts.markNotified(app, slot)
                 MaiaNotifier.show(app, slot)
-            } else if (at > now) {
-                setAlarm(alarm, app, slot, at)
             }
         }
     }
 
     private fun setAlarm(alarm: AlarmManager, context: Context, slot: Int, at: Long) {
         val pending = pending(context, slot)
-        if (Build.VERSION.SDK_INT >= 31 && !alarm.canScheduleExactAlarms()) {
+        try {
+            if (Build.VERSION.SDK_INT >= 31 && !alarm.canScheduleExactAlarms()) {
+                alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
+            } else if (Build.VERSION.SDK_INT >= 23) {
+                alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
+            } else {
+                alarm.setExact(AlarmManager.RTC_WAKEUP, at, pending)
+            }
+        } catch (_: SecurityException) {
             alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
-        } else if (Build.VERSION.SDK_INT >= 23) {
-            alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
-        } else {
-            alarm.setExact(AlarmManager.RTC_WAKEUP, at, pending)
         }
     }
 

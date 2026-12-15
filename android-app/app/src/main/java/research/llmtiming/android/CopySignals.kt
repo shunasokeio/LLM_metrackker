@@ -28,13 +28,18 @@ object CopySignals {
         eventType == AccessibilityEvent.TYPE_VIEW_LONG_CLICKED ||
             eventType == AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED
 
-    fun isCopyControl(className: String): Boolean {
+    fun isCopyControl(className: String, pkg: String = ""): Boolean {
         val c = className.lowercase()
-        return c.contains("floatingtoolbar") ||
+        if (c.contains("floatingtoolbar") ||
             c.contains("actionmode") ||
             c.contains("actionmenu") ||
             c.contains("popupmenu") ||
             c.contains("iconmenuitem")
+        ) {
+            return true
+        }
+        val p = pkg.lowercase()
+        return p.contains("systemui") && (c.contains("button") || c.contains("imageview"))
     }
 
     fun isCopyFollowUp(
@@ -46,7 +51,7 @@ object CopySignals {
         if (isClipboardUi(pkg, className)) return true
         if (!gestureRecently) return false
         if (eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) return true
-        return eventType == AccessibilityEvent.TYPE_VIEW_CLICKED && isCopyControl(className)
+        return eventType == AccessibilityEvent.TYPE_VIEW_CLICKED && isCopyControl(className, pkg)
     }
 
     fun gestureRecently(now: Long, lastGestureAt: Long): Boolean {

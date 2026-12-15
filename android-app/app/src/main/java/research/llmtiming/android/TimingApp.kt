@@ -3,6 +3,7 @@ package research.llmtiming.android
 import android.app.Application
 import research.llmtiming.android.local.AppDatabase
 import research.llmtiming.android.study.MaiaScheduler
+import research.llmtiming.android.study.TrackingNotifier
 import research.llmtiming.android.study.PhoneUsageReceiver
 import research.llmtiming.android.study.UsagePollWorker
 import research.llmtiming.android.study.UsageRecorder
@@ -20,5 +21,6 @@ class TimingApp : Application() {
         Thread { UsageRecorder.ingest(this) }.start()
         UploadScheduler.ensurePeriodic(this)
         MaiaScheduler.ensure(this)
+        TrackingNotifier.update(this)
     }
 }

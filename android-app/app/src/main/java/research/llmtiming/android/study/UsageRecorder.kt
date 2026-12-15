@@ -16,7 +16,7 @@ object UsageRecorder {
 }
 
 /** Home screen, IME, and system UI — not study phone-use apps. */
-internal object PhoneNoise {
+object PhoneNoise {
     private val homes = setOf(
         "com.miui.home",
         "com.sonymobile.home",

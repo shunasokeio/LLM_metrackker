@@ -7,7 +7,8 @@ import research.llmtiming.android.SocialAllowlist
  * Cyberoception metrics from Okoshi et al., CHI 2025.
  */
 object ExperimentConfig {
-    const val STUDY_ID = "TEST-CYB-001"
+    const val STUDY_ID = "pilot2"
+    const val MIN_SDK = 26
     const val STUDY_TITLE = "TEST: Cyberoception + LLM timing"
     const val MICRO_USAGE_MAX_MS = 5_000L
 

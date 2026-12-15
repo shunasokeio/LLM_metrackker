@@ -14,10 +14,14 @@ import android.view.inputmethod.InputMethodManager
 import research.llmtiming.android.local.EventEntity
 import research.llmtiming.android.local.EventLive
 import research.llmtiming.android.study.AppOpenTracker
+import research.llmtiming.android.study.ForegroundApps
 import research.llmtiming.android.study.MaiaFollowup
+import research.llmtiming.android.study.MaiaSchedule
 import research.llmtiming.android.study.InteractionLive
 import research.llmtiming.android.study.PhoneForeground
+import research.llmtiming.android.study.PhoneNoise
 import research.llmtiming.android.study.StudyLog
+import research.llmtiming.android.study.TrackingNotifier
 import research.llmtiming.android.study.WindowStateFilter
 
 /**
@@ -39,6 +43,8 @@ class TimingAccessibilityService : AccessibilityService() {
     private var imePackages: Set<String> = emptySet()
     private var lastAppPkg: String? = null
     private var foregroundSince: Long = 0L
+    private var extensiveShownFor: String? = null
+    private var suppressCopyUntil: Long = 0L
     private val appOpens = AppOpenTracker()
     private var clipboardManager: ClipboardManager? = null
 
@@ -64,6 +70,7 @@ class TimingAccessibilityService : AccessibilityService() {
                 AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED or
                 AccessibilityEvent.TYPE_VIEW_CLICKED or
                 AccessibilityEvent.TYPE_VIEW_LONG_CLICKED or
+                AccessibilityEvent.TYPE_VIEW_CONTEXT_CLICKED or
                 AccessibilityEvent.TYPE_VIEW_SCROLLED
             flags = flags or
                 AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS or
@@ -84,6 +91,7 @@ class TimingAccessibilityService : AccessibilityService() {
             registerReceiver(screenOffReceiver, pause)
         }
         instance = this
+        TrackingNotifier.update(this)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -91,9 +99,10 @@ class TimingAccessibilityService : AccessibilityService() {
         if (!Prefs.isLoggingEnabled(this)) return
         if (Prefs.participantId(this).isBlank()) return
 
-        val pkg = event.packageName?.toString() ?: return
+        val rawPkg = event.packageName?.toString() ?: return
         val className = event.className?.toString().orEmpty()
         val at = wallClock(event)
+        val pkg = resolvePackage(rawPkg, className, event.eventType, at)
         if (CopySignals.isCopyGesture(event.eventType)) {
             lastCopyGestureAt = at
         }
@@ -121,19 +130,26 @@ class TimingAccessibilityService : AccessibilityService() {
         // Attribute copy/paste/delete to the last real app. Never read text.
         if (isTypingSignal(event.eventType)) {
             recordTextSignal(event)
+            maybeExtensive(at)
             return
         }
 
-        if (OverlayPackages.isOverlay(pkg, imePackages)) return
+        if (OverlayPackages.isOverlay(pkg, imePackages)) {
+            maybeExtensive(at)
+            return
+        }
 
         if (isTapSignal(event.eventType)) {
             recordTap(pkg, event)
+            maybeExtensive(at)
             return
         }
         if (event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
             recordScroll(pkg, event)
+            maybeExtensive(at)
             return
         }
+        maybeExtensive(at)
     }
 
     private fun isTypingSignal(eventType: Int): Boolean {
@@ -143,7 +159,8 @@ class TimingAccessibilityService : AccessibilityService() {
 
     private fun isTapSignal(eventType: Int): Boolean {
         return eventType == AccessibilityEvent.TYPE_VIEW_CLICKED ||
-            eventType == AccessibilityEvent.TYPE_VIEW_LONG_CLICKED
+            eventType == AccessibilityEvent.TYPE_VIEW_LONG_CLICKED ||
+            eventType == AccessibilityEvent.TYPE_VIEW_CONTEXT_CLICKED
     }
 
     private fun recordTextSignal(event: AccessibilityEvent) {
@@ -192,7 +209,14 @@ class TimingAccessibilityService : AccessibilityService() {
         val app = recordedApp(pkg) ?: return
         if (timestamp - lastTapTimestamp < TAP_DEBOUNCE_MS) return
         lastTapTimestamp = timestamp
-        persistPhone(EventRecord.TAP, app, timestamp)
+        val type = if (event.eventType == AccessibilityEvent.TYPE_VIEW_LONG_CLICKED ||
+            event.eventType == AccessibilityEvent.TYPE_VIEW_CONTEXT_CLICKED
+        ) {
+            EventRecord.LONG_PRESS
+        } else {
+            EventRecord.TAP
+        }
+        persistPhone(type, app, timestamp)
         if (SocialAllowlist.contains(app)) {
             InteractionLive.record("sns", InteractionLive.TAP, timestamp)
         }
@@ -213,7 +237,9 @@ class TimingAccessibilityService : AccessibilityService() {
 
     private fun onClipboardChanged() {
         // PRIVACY: never read clipboard contents or coerce them to text.
-        lastClipboardChangeAt = System.currentTimeMillis()
+        val now = System.currentTimeMillis()
+        lastClipboardChangeAt = now
+        if (now < suppressCopyUntil) return
         recordCopy()
     }
 
@@ -238,12 +264,8 @@ class TimingAccessibilityService : AccessibilityService() {
         val app = pkg ?: return
         if (app == packageName) return
         if (timestamp - lastPasteTimestamp < CLIP_DEBOUNCE_MS) return
-        if (!TypingSignals.clipboardChangedRecently(timestamp, lastCopyTimestamp)) {
-            val copyAt = lastCopyGestureAt.takeIf { CopySignals.gestureRecently(timestamp, it) }
-                ?: (timestamp - 1)
-            recordCopy(app, copyAt)
-        }
         lastPasteTimestamp = timestamp
+        suppressCopyUntil = timestamp + 1_500L
         persistPhone(EventRecord.CLIPBOARD_PASTE, app, timestamp)
         if (SocialAllowlist.contains(app)) {
             InteractionLive.record("sns", InteractionLive.PASTE, timestamp)
@@ -257,9 +279,10 @@ class TimingAccessibilityService : AccessibilityService() {
             appOpens.onHome()
             lastAppPkg = appOpens.openPkg
             foregroundSince = 0L
-            if (previous != null && started > 0L) {
+            if (previous != null && started > 0L && extensiveShownFor != previous) {
                 MaiaFollowup.onSessionEnd(this, previous, at - started, at)
             }
+            extensiveShownFor = null
             return
         }
         val opened = appOpens.onResumed(next, at) ?: return
@@ -268,10 +291,28 @@ class TimingAccessibilityService : AccessibilityService() {
         lastAppPkg = appOpens.openPkg
         foregroundSince = at
         if (previous != null && started > 0L && previous != opened.packageName) {
-            MaiaFollowup.onSessionEnd(this, previous, at - started, at)
+            if (extensiveShownFor != previous) {
+                MaiaFollowup.onSessionEnd(this, previous, at - started, at)
+            }
+            extensiveShownFor = null
         }
         if (!CollectFlags.active(this, CollectItem.APP_OPEN)) return
         persistAppSwitch("app_open", opened.packageName, opened.at)
+    }
+
+    private fun resolvePackage(pkg: String, className: String, eventType: Int, at: Long): String {
+        if (eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return pkg
+        if (CopySignals.isClipboardUi(pkg, className)) return pkg
+        if (!PhoneNoise.ignore(pkg)) return pkg
+        return ForegroundApps.latest(this, at) ?: pkg
+    }
+
+    private fun maybeExtensive(now: Long) {
+        val pkg = lastAppPkg ?: return
+        if (foregroundSince <= 0L || extensiveShownFor == pkg) return
+        if (now - foregroundSince < MaiaSchedule.EXTENSIVE_USE_MS) return
+        extensiveShownFor = pkg
+        MaiaFollowup.onSessionEnd(this, pkg, now - foregroundSince, now)
     }
 
     private fun leaveForeground() {

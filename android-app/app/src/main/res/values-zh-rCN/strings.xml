@@ -77,6 +77,7 @@
     <string name="login_title">开始</string>
     <string name="login_body">无需邮箱。Firebase 会在手机上创建匿名 ID，以便上传事件。退出登录后 ID 可能改变。</string>
     <string name="login_sign_in">匿名继续</string>
+    <string name="login_study_id">研究编号</string>
     <string name="login_anonymous_account">匿名账号 %1$s</string>
     <string name="login_log_out">退出登录</string>
     <string name="login_required">请先建立匿名会话</string>
@@ -116,10 +117,16 @@
     <string name="hub_sns_apps">Instagram、X、LINE、Facebook、TikTok、Snapchat、WhatsApp、Slack</string>
     <string name="hub_usage_need_access">使用情况访问权限未开启；请在上方授权。</string>
     <string name="hub_open_accessibility">无障碍</string>
+    <string name="paypay_help">此无障碍服务开启时，PayPay 无法打开。请在设置中先关闭服务，完成付款后再重新打开。</string>
+    <string name="paypay_button">打开无障碍设置</string>
+    <string name="tracking_channel">记录状态</string>
+    <string name="tracking_title">正在记录</string>
+    <string name="tracking_body">今天还剩的问卷：%1$d</string>
+    <string name="tracking_paused_title">记录已关闭</string>
     <string name="hub_open_usage">使用情况</string>
     <string name="hub_open_battery">电池</string>
     <string name="maia_take">每日特质问卷（12 题）</string>
-    <string name="maia_take_brief">此刻状态（3 题）</string>
+    <string name="maia_take_brief">此刻状态（8 题）</string>
     <string name="maia_today_done">今天的 3 次问卷已完成</string>
     <string name="maia_today_heading">今日问卷</string>
     <string name="maia_today_count">状态 %1$d / %2$d（今天）</string>
@@ -127,9 +134,11 @@
     <string name="maia_notify_channel">问卷提醒</string>
     <string name="maia_notify_title">请进行身体觉察检查</string>
     <string name="maia_notify_full">请回答全部 37 题。</string>
-    <string name="maia_notify_brief">请回答 8 道关于此刻感受的简短题目。</string>
+    <string name="maia_notify_brief">关于此刻的 8 道题。</string>
+    <string name="maia_notify_extensive">长时间使用应用之后，关于此刻的 8 道题。</string>
+    <string name="maia_snooze">15分钟后再提醒</string>
     <string name="maia_incomplete_brief_toast">提交前请回答全部 8 题。</string>
-    <string name="maia_hub_brief">本次是关于此刻的 3 道题。</string>
+    <string name="maia_hub_brief">本次是关于此刻的 8 道题，每次顺序都会变。</string>
     <string name="maia_full_title">多维内感受觉察量表（MAIA-2）</string>
     <string name="maia_brief_title">身体觉察简短检查</string>
     <string name="maia_form_instructions">请根据日常生活中的通常情况，回答以下陈述适用于你的频率。</string>
@@ -168,6 +177,7 @@
     <string name="event_title_copy">复制</string>
     <string name="event_title_paste">粘贴</string>
     <string name="event_title_tap">点击</string>
+    <string name="event_title_long_press">长按</string>
     <string name="event_title_scroll">滚动</string>
     <string name="event_detail_start">会话开始：目标应用进入前台。</string>
     <string name="event_detail_end">会话结束：应用离开前台或记录暂停。</string>
@@ -191,9 +201,14 @@
         <item>从不</item><item>很少</item><item>有时</item><item>经常</item><item>总是</item>
     </string-array>
     <string-array name="maia_state_questions">
+        <item>此刻，我能察觉身体哪个部位感到舒适。</item>
+        <item>此刻，我会转移注意力，避开不舒服的感觉。</item>
         <item>此刻，我感到不适，并开始担心身体出了问题。</item>
-        <item>此刻，我觉得自己的身体是一个安全的地方。</item>
+        <item>此刻，即使周围发生很多事情，我仍能觉察身体内部的感觉。</item>
+        <item>此刻，我能察觉快乐时身体的变化。</item>
         <item>此刻，我能通过呼吸缓解紧张。</item>
+        <item>此刻，我会倾听身体的反应，帮助自己决定该怎么做。</item>
+        <item>此刻，我觉得自己的身体是安全的。</item>
     </string-array>
     <string-array name="maia_momentary_questions">
         <item>此刻，我能察觉身体哪个部位感到舒适。</item>

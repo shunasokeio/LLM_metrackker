@@ -61,10 +61,11 @@ class Maia2Test {
 
     @Test
     fun stateFormIsThreeFocusDomainsAndTraitFormIsTwelve() {
-        assertEquals(12, Maia2.traitItems.size)
-        assertEquals(listOf(11, 12, 13, 14, 15, 28, 29, 30, 31, 35, 36, 37), Maia2.traitItems.map { it.number })
-        assertEquals(listOf(12, 36, 30), Maia2.stateItems.map { it.number })
-        assertTrue(Maia2.stateItems[0].reverseScored)
-        assertTrue(Maia2.stateItems[0].text.startsWith("At the moment"))
+        assertEquals(37, Maia2.traitItems.size)
+        assertEquals((1..37).toList(), Maia2.traitItems.map { it.number })
+        assertEquals(listOf(3, 6, 12, 17, 27, 30, 34, 36), Maia2.stateItems.map { it.number })
+        assertTrue(Maia2.stateItems[1].reverseScored)
+        assertTrue(Maia2.stateItems[2].reverseScored)
+        assertTrue(Maia2.stateItems[0].text.startsWith("At this moment"))
     }
 }

@@ -22,6 +22,10 @@ object Prefs {
     private const val KEY_MAIA_DONE_SLOTS = "maia2_done_slots"
     private const val KEY_MAIA_NOTIFIED_SLOTS = "maia2_notified_slots"
     private const val KEY_MAIA_FOLLOWUP_SLOTS = "maia2_followup_slots"
+    private const val KEY_MAIA_STATE_FILLED = "maia2_state_filled"
+    private const val KEY_INSTALL_ID = "install_id"
+    private const val KEY_EXTENSIVE_DAY = "maia_extensive_day"
+    private const val KEY_SEEN_ANNOUNCEMENTS = "seen_announcements"
     private const val KEY_AUTH_UID = "auth_uid"
     private const val KEY_AUTH_EMAIL = "auth_email"
     private const val KEY_AUTH_ID_TOKEN = "auth_id_token"
@@ -58,11 +62,13 @@ object Prefs {
     fun studyCode(context: Context): String =
         prefs(context).getString(KEY_STUDY_CODE, "") ?: ""
 
-    fun studyId(context: Context): String =
-        research.llmtiming.android.study.ExperimentConfig.STUDY_ID
+    fun studyId(context: Context): String {
+        val typed = studyCode(context).trim()
+        return typed.ifBlank { research.llmtiming.android.study.ExperimentConfig.STUDY_ID }
+    }
 
     fun ensureStudyId(context: Context): String {
-        val id = studyId(context)
+        val id = studyId(context).take(79)
         if (studyCode(context) != id) setStudyCode(context, id)
         return id
     }
@@ -153,8 +159,8 @@ object Prefs {
 
     fun maiaTimes(context: Context): LongArray {
         val raw = prefs(context).getString(KEY_MAIA_TIMES, "") ?: ""
-        val parts = raw.split(',').mapNotNull { it.toLongOrNull() }
-        return if (parts.size == 3) parts.toLongArray() else LongArray(3)
+        if (raw.isBlank()) return LongArray(0)
+        return raw.split(',').mapNotNull { it.toLongOrNull() }.toLongArray()
     }
 
     fun setMaiaTimes(context: Context, times: LongArray) {
@@ -180,6 +186,39 @@ object Prefs {
 
     fun setMaiaFollowupSlots(context: Context, mask: Int) {
         prefs(context).edit().putInt(KEY_MAIA_FOLLOWUP_SLOTS, mask).apply()
+    }
+
+    fun maiaStateFilled(context: Context): Int =
+        prefs(context).getInt(KEY_MAIA_STATE_FILLED, 0)
+
+    fun setMaiaStateFilled(context: Context, count: Int) {
+        prefs(context).edit().putInt(KEY_MAIA_STATE_FILLED, count).apply()
+    }
+
+    fun installId(context: Context): String {
+        val existing = prefs(context).getString(KEY_INSTALL_ID, "").orEmpty()
+        if (existing.isNotBlank()) return existing
+        val created = java.util.UUID.randomUUID().toString()
+        prefs(context).edit().putString(KEY_INSTALL_ID, created).apply()
+        return created
+    }
+
+    fun extensivePromptHour(context: Context): Int =
+        prefs(context).getInt(KEY_EXTENSIVE_DAY, 0)
+
+    fun setExtensivePromptHour(context: Context, hourKey: Int) {
+        prefs(context).edit().putInt(KEY_EXTENSIVE_DAY, hourKey).apply()
+    }
+
+    fun seenAnnouncements(context: Context): Set<String> {
+        val raw = prefs(context).getString(KEY_SEEN_ANNOUNCEMENTS, "").orEmpty()
+        if (raw.isBlank()) return emptySet()
+        return raw.split('\n').toSet()
+    }
+
+    fun markAnnouncementSeen(context: Context, id: String) {
+        val next = seenAnnouncements(context) + id
+        prefs(context).edit().putString(KEY_SEEN_ANNOUNCEMENTS, next.joinToString("\n")).apply()
     }
 
     fun authUid(context: Context): String =

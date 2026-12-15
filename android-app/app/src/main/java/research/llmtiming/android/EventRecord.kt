@@ -35,6 +35,7 @@ data class EventRecord(
         const val CLIPBOARD_COPY = "clipboard_copy"
         const val CLIPBOARD_PASTE = "clipboard_paste"
         const val TAP = "tap_event"
+        const val LONG_PRESS = "long_press"
         const val SCROLL = "scroll_event"
         val ALLOWED_TYPES = setOf(
             SESSION_START,
@@ -44,6 +45,7 @@ data class EventRecord(
             CLIPBOARD_COPY,
             CLIPBOARD_PASTE,
             TAP,
+            LONG_PRESS,
             SCROLL
         )
     }

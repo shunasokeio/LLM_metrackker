@@ -32,7 +32,7 @@ class ConsentActivity : AppCompatActivity() {
             } else {
                 Prefs.ensureStudyId(this)
                 Prefs.setConsented(this, true)
-                StudyLog.record(this, module = "system", eventType = "consent_accepted", note = ExperimentConfig.STUDY_ID)
+                StudyLog.record(this, module = "system", eventType = "consent_accepted", note = Prefs.ensureStudyId(this))
                 lifecycleScope.launch {
                     try {
                         AuthSession.validTokens(this@ConsentActivity)?.let {

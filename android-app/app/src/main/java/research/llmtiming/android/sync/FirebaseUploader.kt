@@ -20,6 +20,19 @@ class FirebaseUploader(context: Context) {
         val studyId = Prefs.ensureStudyId(app)
         val profileSynced = Prefs.syncedStudyId(app) == studyId
         val dao = app.database.eventDao()
+        if (!quietDay) {
+            try {
+                val tokensForProgress = AuthSession.validTokens(app)
+                if (tokensForProgress != null) {
+                    FirebaseRest.from(app).patchProfile(
+                        tokensForProgress,
+                        research.llmtiming.android.study.StudySync.profileFields(app)
+                    )
+                }
+            } catch (_: Exception) {
+                // Progress fields need the updated Firestore rules. Events still upload.
+            }
+        }
         if (dao.pendingCount() == 0 && (profileSynced || quietDay)) return 0
 
         val tokens = AuthSession.validTokens(app)

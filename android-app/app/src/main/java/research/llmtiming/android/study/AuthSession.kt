@@ -37,7 +37,8 @@ object AuthSession {
         FirebaseRest.from(context).upsertProfile(
             tokens = stored,
             studyId = studyId,
-            createdAt = System.currentTimeMillis()
+            createdAt = System.currentTimeMillis(),
+            extras = StudySync.profileFields(context)
         )
         Prefs.setSyncedStudyId(context, studyId)
     }

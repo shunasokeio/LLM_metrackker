@@ -47,6 +47,9 @@ class HubActivity : AppCompatActivity() {
         binding.buttonOpenAccessibility.setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
+        binding.buttonPayPay.setOnClickListener {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        }
         binding.buttonBattery.setOnClickListener { requestBatteryExclusion() }
         binding.buttonMaia.setOnClickListener {
             val slot = MaiaPrompts.state(this).nextIncomplete()
@@ -75,7 +78,11 @@ class HubActivity : AppCompatActivity() {
         TimingAccessibilityService.onCollectorUiShown()
         if (::binding.isInitialized) {
             MaiaScheduler.ensure(this)
-            lifecycleScope.launch { refresh() }
+            TrackingNotifier.update(this)
+            lifecycleScope.launch {
+                refresh()
+                StudySync.showAnnouncements(this@HubActivity)
+            }
         }
     }
 
@@ -164,6 +171,7 @@ class HubActivity : AppCompatActivity() {
                 Intent(TimingAccessibilityService.ACTION_PAUSE_LOGGING).setPackage(packageName)
             )
         }
+        TrackingNotifier.update(this)
         refresh()
     }
 

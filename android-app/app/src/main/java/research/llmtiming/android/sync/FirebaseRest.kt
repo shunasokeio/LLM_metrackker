@@ -59,16 +59,48 @@ class FirebaseRest(
     suspend fun upsertProfile(
         tokens: AuthTokens,
         studyId: String,
-        createdAt: Long
+        createdAt: Long,
+        extras: Map<String, Any> = emptyMap()
     ) = withContext(Dispatchers.IO) {
         val path = "users/${tokens.uid}"
         val existing = getDocument(tokens.idToken, path)
         val fields = if (existing != null) {
-            mapOf("study_id" to studyId)
+            mapOf("study_id" to studyId) + extras
         } else {
-            mapOf("created_at" to createdAt, "study_id" to studyId)
+            mapOf("created_at" to createdAt, "study_id" to studyId) + extras
         }
         patchDocument(tokens.idToken, path, fields)
+    }
+
+    suspend fun patchProfile(tokens: AuthTokens, fields: Map<String, Any>) = withContext(Dispatchers.IO) {
+        patchDocument(tokens.idToken, "users/${tokens.uid}", fields)
+    }
+
+    suspend fun listAnnouncements(tokens: AuthTokens): List<Pair<String, String>> = withContext(Dispatchers.IO) {
+        val raw = try {
+            http(
+                method = "GET",
+                url = "https://firestore.googleapis.com/v1/projects/$projectId/databases/(default)/documents/users/${tokens.uid}/announcements",
+                body = null,
+                contentType = null,
+                bearer = tokens.idToken
+            )
+        } catch (e: FirebaseRestException) {
+            if (e.code == "NOT_FOUND") return@withContext emptyList()
+            throw e
+        }
+        val docs = JSONObject(raw).optJSONArray("documents") ?: return@withContext emptyList()
+        buildList {
+            for (i in 0 until docs.length()) {
+                val doc = docs.getJSONObject(i)
+                val id = doc.getString("name").substringAfterLast('/')
+                val message = doc.optJSONObject("fields")
+                    ?.optJSONObject("message")
+                    ?.optString("stringValue")
+                    .orEmpty()
+                if (message.isNotBlank()) add(id to message)
+            }
+        }
     }
 
     suspend fun uploadBatch(idToken: String, uid: String, document: Map<String, Any>): Unit =

@@ -11,6 +11,16 @@ object MaiaFollowup {
         if (durationMs < MaiaSchedule.EXTENSIVE_USE_MS) return
         if (!Allowlist.contains(packageName) && !SocialAllowlist.contains(packageName)) return
         if (!Prefs.hasConsented(context)) return
+        val today = MaiaPrompts.state(context, now)
+        if (!today.traitDone()) {
+            if (today.isNotified(MaiaSchedule.TRAIT_SLOT)) return
+            MaiaPrompts.markNotified(context, MaiaSchedule.TRAIT_SLOT)
+            MaiaNotifier.show(context, MaiaSchedule.TRAIT_SLOT)
+            return
+        }
+        val hourKey = MaiaSchedule.localDayKey(now) * 100 + MaiaSchedule.hourOf(now)
+        if (Prefs.extensivePromptHour(context) == hourKey) return
+        Prefs.setExtensivePromptHour(context, hourKey)
         val slot = MaiaSchedule.stateSlotForHour(MaiaSchedule.hourOf(now)) ?: -1
         if (slot >= 0) MaiaPrompts.markFollowup(context, slot)
         MaiaNotifier.show(context, slot, extensive = true, now = now)
