@@ -55,4 +55,46 @@ class CopySignalsTest {
             )
         )
     }
+
+    @Test
+    fun newNotificationAfterSelectionIsNotACopy() {
+        assertFalse(
+            CopySignals.isCopyFollowUp(
+                "com.android.systemui",
+                "android.app.Notification",
+                AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED,
+                gestureRecently = true
+            )
+        )
+    }
+
+    @Test
+    fun copiedAnnouncementAfterCopyIconTapIsACopy() {
+        // Tap on a reply's copy icon, then Android 13+ announces the copy.
+        val tapAt = 1_000L
+        val gesture = CopySignals.armed(tapAt + 600L, lastGestureAt = 0L, lastClickAt = tapAt)
+        assertTrue(gesture)
+        assertTrue(
+            CopySignals.isCopyFollowUp(
+                "com.android.systemui",
+                "android.widget.FrameLayout",
+                AccessibilityEvent.TYPE_ANNOUNCEMENT,
+                gesture
+            )
+        )
+        assertFalse(
+            CopySignals.isCopyFollowUp(
+                "com.android.systemui",
+                "android.widget.FrameLayout",
+                AccessibilityEvent.TYPE_ANNOUNCEMENT,
+                gestureRecently = false
+            )
+        )
+    }
+
+    @Test
+    fun aTapLongAgoDoesNotArmCopy() {
+        assertFalse(CopySignals.armed(5_000L, lastGestureAt = 0L, lastClickAt = 1_000L))
+        assertTrue(CopySignals.armed(4_000L, lastGestureAt = 1_000L, lastClickAt = 0L))
+    }
 }

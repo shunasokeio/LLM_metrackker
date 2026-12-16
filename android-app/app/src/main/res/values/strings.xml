@@ -88,7 +88,7 @@
     <string name="login_body">No email. Firebase creates a random ID on this phone so events can be written without your name. Do not tap Log out if you want the same ID later.</string>
     <string name="login_sign_in">Continue anonymously</string>
     <string name="login_study_id">Study ID</string>
-    <string name="login_study_id_default">pilot2</string>
+    <string name="login_study_id_default" translatable="false">pilot2</string>
     <string name="login_anonymous_account">Anonymous %1$s</string>
     <string name="login_log_out">Log out</string>
     <string name="login_required">Start the anonymous session before recording</string>
@@ -143,8 +143,9 @@
     <string name="maia_full_title">Morning MAIA · all eight domains</string>
     <string name="maia_brief_title">Right now · eight questions</string>
     <string name="maia_form_instructions">These statements ask how often this applies to you generally in daily life, across all eight domains. 1 is Never and 5 is Always. One item asks you to choose a specific answer.</string>
-    <string name="maia_brief_instructions">These 8 statements ask about this moment, one from each domain. 1 is Never and 5 is Always.</string>
+    <string name="maia_brief_instructions">These 8 statements ask about this moment, one from each domain. 1 is Not at all and 5 is Very strong.</string>
     <string name="maia_score_explanation">Each domain is the average of its answers, from 1 to 5. There is no total score.</string>
+    <string name="maia_score_explanation_state">Each domain is your answer for that domain, from 1 to 5. There is no total score.</string>
     <string name="maia_option">%1$d  %2$s</string>
     <string name="maia_retake">Retake questionnaire</string>
     <string name="maia_today_heading">Questionnaires today</string>
@@ -156,7 +157,9 @@
     <string name="maia_notify_extensive">8 questions about this moment, after a long app visit.</string>
     <string name="maia_snooze">Snooze 15 min</string>
     <string name="maia_attention">This is an attention check. Please choose Often.</string>
+    <string name="maia_attention_state">This is an attention check. Please choose 3.</string>
     <string name="announcement_title">Message from the study</string>
+    <string name="announcement_channel">Messages from the study</string>
     <string name="maia_short_title">MAIA-2 · SELF-REPORT</string>
     <string name="maia_instructions_heading">Instructions</string>
     <string name="maia_domain">DOMAIN %1$d  %2$s</string>
@@ -215,6 +218,10 @@
     </string-array>
     <string-array name="maia_options">
         <item>Never</item><item>Rarely</item><item>Occasionally</item><item>Often</item><item>Always</item>
+    </string-array>
+    <!-- Right-now form: 1 to 5, only the ends are labelled. -->
+    <string-array name="maia_state_options">
+        <item>Not at all</item><item></item><item></item><item></item><item>Very strong</item>
     </string-array>
     <string-array name="maia_state_questions">
         <item>At this moment I notice where in my body I am comfortable.</item>

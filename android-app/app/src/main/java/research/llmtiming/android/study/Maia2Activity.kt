@@ -164,18 +164,10 @@ class Maia2Activity : AppCompatActivity() {
 
     private fun attentionRow(): View {
         val row = layoutInflater.inflate(R.layout.item_maia_question, binding.containerQuestions, false)
-        row.findViewById<TextView>(R.id.labelMaiaQuestion).text = getString(R.string.maia_attention)
+        row.findViewById<TextView>(R.id.labelMaiaQuestion).text =
+            getString(if (brief) R.string.maia_attention_state else R.string.maia_attention)
         val group = row.findViewById<RadioGroup>(R.id.groupMaiaOptions)
-        val options = resources.getStringArray(R.array.maia_options)
-        for (index in options.indices) {
-            val button = RadioButton(this).apply {
-                id = View.generateViewId()
-                text = getString(R.string.maia_option, index + 1, options[index])
-                tag = index
-                minHeight = (48 * resources.displayMetrics.density).toInt()
-            }
-            group.addView(button)
-        }
+        addOptions(group)
         groups[ATTENTION_NUMBER] = group
         return row
     }
@@ -191,18 +183,33 @@ class Maia2Activity : AppCompatActivity() {
         row.findViewById<TextView>(R.id.labelMaiaQuestion).text =
             getString(R.string.maia_item, item.number, question)
         val group = row.findViewById<RadioGroup>(R.id.groupMaiaOptions)
-        val options = resources.getStringArray(R.array.maia_options)
-        for (index in options.indices) {
+        addOptions(group)
+        groups[item.number] = group
+        return row
+    }
+
+    /**
+     * Trait form: 1 Never … 5 Always. State form: 0 Not at all … 5 Very strong,
+     * with only the two ends labelled.
+     */
+    private fun addOptions(group: RadioGroup) {
+        val labels = resources.getStringArray(
+            if (brief) R.array.maia_state_options else R.array.maia_options
+        )
+        for (index in labels.indices) {
+            val value = Maia2.optionValue(index)
             val button = RadioButton(this).apply {
                 id = View.generateViewId()
-                text = getString(R.string.maia_option, index + 1, options[index])
+                text = if (labels[index].isBlank()) {
+                    value.toString()
+                } else {
+                    getString(R.string.maia_option, value, labels[index])
+                }
                 tag = index
                 minHeight = (48 * resources.displayMetrics.density).toInt()
             }
             group.addView(button)
         }
-        groups[item.number] = group
-        return row
     }
 
     private fun onSubmit() {
@@ -257,7 +264,8 @@ class Maia2Activity : AppCompatActivity() {
                 eventType = "item",
                 nReal = item.number.toLong(),
                 nReport = score.toLong(),
-                note = "slot=$slot form=$form source=$source" + if (item.reverseScored) " reverse" else "",
+                note = "slot=$slot form=$form source=$source" +
+                    if (item.reverseScored) " reverse" else "",
                 timestamp = ts
             )
         }
@@ -269,7 +277,8 @@ class Maia2Activity : AppCompatActivity() {
         val attentionIndex = attentionGroup?.findViewById<RadioButton>(
             attentionGroup.checkedRadioButtonId
         )?.tag as? Int
-        val attentionPass = attentionIndex == ATTENTION_EXPECTED
+        // Trait asks for "Often" (value 4); the right-now form asks for "3".
+        val attentionPass = attentionIndex == if (brief) ATTENTION_EXPECTED_STATE else ATTENTION_EXPECTED
         StudyLog.record(
             this,
             module = "maia2",
@@ -282,7 +291,7 @@ class Maia2Activity : AppCompatActivity() {
             this,
             module = "maia2",
             eventType = "attention",
-            nReport = (attentionIndex?.plus(1))?.toLong(),
+            nReport = attentionIndex?.let { Maia2.optionValue(it) }?.toLong(),
             note = "slot=$slot form=$form source=$source attention=" + if (attentionPass) "pass" else "fail",
             timestamp = ts
         )
@@ -298,7 +307,11 @@ class Maia2Activity : AppCompatActivity() {
     private fun localizedScoreSummary(scoresByItem: Map<Int, Int>): String {
         val domains = resources.getStringArray(R.array.maia_domains)
         return buildString {
-            append(getString(R.string.maia_score_explanation))
+            append(
+                getString(
+                    if (brief) R.string.maia_score_explanation_state else R.string.maia_score_explanation
+                )
+            )
             for (section in Maia2.sections) {
                 if (Maia2.subscaleAverage(section, scoresByItem) == null) continue
                 val average = Maia2.subscaleAverage(section, scoresByItem)
@@ -317,5 +330,6 @@ class Maia2Activity : AppCompatActivity() {
         private const val ORDER_STATE = "maia_order_state"
         private const val ATTENTION_NUMBER = -1
         private const val ATTENTION_EXPECTED = 3
+        private const val ATTENTION_EXPECTED_STATE = 2
     }
 }

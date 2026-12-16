@@ -17,11 +17,17 @@
   flagRetrieveInteractiveWindows is for window id/type/active only, not content.
   canRequestFilterKeyEvents is false so other key codes are never delivered.
   Backspace is inferred from integer removedCount/addedCount only.
-  Copy/paste use clipboard-overlay class names, ACTION_COPY/PASTE, and
-  multi-character inserts — clip contents are never read.
+  Copy/paste use clipboard-overlay class names, the system "Copied"
+  announcement (event type only), toasts after a gesture, ACTION_COPY/PASTE,
+  and multi-character inserts. Clip contents and announcement text are
+  never read.
+  typeWindowsChanged catches quick switches; the package then comes from
+  usage stats, not window content.
+  Plain taps come from a 1x1 accessibility overlay's ACTION_OUTSIDE events;
+  their coordinates are never read.
 -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeNotificationStateChanged|typeViewTextChanged|typeViewTextSelectionChanged|typeViewClicked|typeViewLongClicked|typeContextClicked|typeViewScrolled"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeNotificationStateChanged|typeViewTextChanged|typeViewTextSelectionChanged|typeViewClicked|typeViewLongClicked|typeContextClicked|typeViewScrolled|typeAnnouncement|typeWindowsChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:notificationTimeout="0"
     android:accessibilityFlags="flagDefault|flagIncludeNotImportantViews|flagRetrieveInteractiveWindows"

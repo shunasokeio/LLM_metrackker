@@ -2,13 +2,21 @@ package research.llmtiming.android
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.PixelFormat
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.inputmethod.InputMethodManager
 import research.llmtiming.android.local.EventEntity
@@ -29,6 +37,9 @@ import research.llmtiming.android.study.WindowStateFilter
  *
  * Never reads view text, clipboard text, screenshots, coordinates, or window
  * content. The metadata XML sets canRetrieveWindowContent=false.
+ *
+ * A 1×1 invisible overlay reports that a finger went down somewhere (see
+ * ScreenTouch). Its MotionEvent coordinates are never read.
  */
 class TimingAccessibilityService : AccessibilityService() {
 
@@ -40,6 +51,23 @@ class TimingAccessibilityService : AccessibilityService() {
     private var lastClipboardChangeAt: Long = 0
     private var lastCopyTimestamp: Long = 0
     private var lastCopyGestureAt: Long = 0
+    private var lastAppClickAt: Long = 0
+
+    // Raw event times (before flags/debounce) that explain a touch-down.
+    private var lastClickEventAt: Long = 0
+    private var lastScrollEventAt: Long = 0
+    private var lastTextEventAt: Long = 0
+    private var lastWindowEventAt: Long = 0
+    private var pendingTouchAt: Long = 0
+    private var touchSeq: Long = 0
+    private var screenTapSeq: Long = -1
+    private var touchView: View? = null
+    private var lastActiveAppWindowId: Int? = null
+    private var pendingSwitchAt: Long = 0
+    private val handler = Handler(Looper.getMainLooper())
+    private val touchCheck = Runnable { settleTouch() }
+    private val switchCheck = Runnable { checkQuickSwitch(final = false) }
+    private val switchRecheck = Runnable { checkQuickSwitch(final = true) }
     private var imePackages: Set<String> = emptySet()
     private var lastAppPkg: String? = null
     private var foregroundSince: Long = 0L
@@ -71,7 +99,9 @@ class TimingAccessibilityService : AccessibilityService() {
                 AccessibilityEvent.TYPE_VIEW_CLICKED or
                 AccessibilityEvent.TYPE_VIEW_LONG_CLICKED or
                 AccessibilityEvent.TYPE_VIEW_CONTEXT_CLICKED or
-                AccessibilityEvent.TYPE_VIEW_SCROLLED
+                AccessibilityEvent.TYPE_VIEW_SCROLLED or
+                AccessibilityEvent.TYPE_ANNOUNCEMENT or
+                AccessibilityEvent.TYPE_WINDOWS_CHANGED
             flags = flags or
                 AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS or
                 AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
@@ -90,6 +120,7 @@ class TimingAccessibilityService : AccessibilityService() {
             @Suppress("UnspecifiedRegisterReceiverFlag")
             registerReceiver(screenOffReceiver, pause)
         }
+        attachTouchWatcher()
         instance = this
         TrackingNotifier.update(this)
     }
@@ -99,18 +130,32 @@ class TimingAccessibilityService : AccessibilityService() {
         if (!Prefs.isLoggingEnabled(this)) return
         if (Prefs.participantId(this).isBlank()) return
 
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
+            onWindowsChanged(wallClock(event))
+            return
+        }
+
         val rawPkg = event.packageName?.toString() ?: return
         val className = event.className?.toString().orEmpty()
         val at = wallClock(event)
         val pkg = resolvePackage(rawPkg, className, event.eventType, at)
-        if (CopySignals.isCopyGesture(event.eventType)) {
-            lastCopyGestureAt = at
-        }
-        val gestureRecently = CopySignals.gestureRecently(at, lastCopyGestureAt)
+        markTouchExplanation(event.eventType, at)
+        // Follow-up first: the toolbar "Copy" tap must not count as its own gesture.
+        val gestureRecently = CopySignals.armed(at, lastCopyGestureAt, lastAppClickAt)
         if (CopySignals.isCopyFollowUp(pkg, className, event.eventType, gestureRecently) ||
             CopySignals.isCopyAction(event.action)
         ) {
             recordCopy()
+            lastCopyGestureAt = 0L
+            lastAppClickAt = 0L
+        } else if (recordedApp(pkg) != null) {
+            // Only gestures in a real app; taps in system UI or home are not copies.
+            if (CopySignals.isCopyGesture(event.eventType)) lastCopyGestureAt = at
+            if (event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED) lastAppClickAt = at
+        }
+        if (event.eventType == AccessibilityEvent.TYPE_ANNOUNCEMENT) {
+            maybeExtensive(at)
+            return
         }
         if (CopySignals.isPasteAction(event.action)) {
             recordPaste()
@@ -207,6 +252,8 @@ class TimingAccessibilityService : AccessibilityService() {
         val timestamp = wallClock(event)
         if (!CollectFlags.active(this, CollectItem.CLICKS)) return
         val app = recordedApp(pkg) ?: return
+        // This touch already became a plain screen tap; do not count it twice.
+        if (screenTapSeq == touchSeq) return
         if (timestamp - lastTapTimestamp < TAP_DEBOUNCE_MS) return
         lastTapTimestamp = timestamp
         val type = if (event.eventType == AccessibilityEvent.TYPE_VIEW_LONG_CLICKED ||
@@ -235,6 +282,120 @@ class TimingAccessibilityService : AccessibilityService() {
         }
     }
 
+    private fun markTouchExplanation(eventType: Int, at: Long) {
+        when (eventType) {
+            AccessibilityEvent.TYPE_VIEW_CLICKED,
+            AccessibilityEvent.TYPE_VIEW_LONG_CLICKED,
+            AccessibilityEvent.TYPE_VIEW_CONTEXT_CLICKED -> lastClickEventAt = at
+            AccessibilityEvent.TYPE_VIEW_SCROLLED -> lastScrollEventAt = at
+            AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED,
+            AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED -> lastTextEventAt = at
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> lastWindowEventAt = at
+        }
+    }
+
+    /** Invisible 1×1 overlay; only ACTION_OUTSIDE is used, never its coordinates. */
+    @SuppressLint("ClickableViewAccessibility") // not a control; nothing to click
+    private fun attachTouchWatcher() {
+        if (touchView != null) return
+        val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        val view = View(this)
+        view.setOnTouchListener { _, motion ->
+            // PRIVACY: do not read motion.x / motion.y / raw coordinates.
+            if (motion.actionMasked == MotionEvent.ACTION_OUTSIDE) onScreenTouch()
+            false
+        }
+        val params = WindowManager.LayoutParams(
+            1,
+            1,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
+            PixelFormat.TRANSLUCENT
+        ).apply { gravity = Gravity.TOP or Gravity.START }
+        try {
+            wm.addView(view, params)
+            touchView = view
+        } catch (_: Exception) {
+            // Without the overlay, only taps on buttons are recorded.
+        }
+    }
+
+    private fun detachTouchWatcher() {
+        val view = touchView ?: return
+        touchView = null
+        try {
+            (getSystemService(Context.WINDOW_SERVICE) as WindowManager).removeView(view)
+        } catch (_: Exception) {
+            // already removed
+        }
+    }
+
+    private fun onScreenTouch() {
+        touchSeq++
+        if (!Prefs.isLoggingEnabled(this)) return
+        if (!CollectFlags.active(this, CollectItem.CLICKS)) return
+        pendingTouchAt = System.currentTimeMillis()
+        handler.removeCallbacks(touchCheck)
+        handler.postDelayed(touchCheck, ScreenTouch.SETTLE_MS)
+    }
+
+    private fun settleTouch() {
+        val touchAt = pendingTouchAt
+        pendingTouchAt = 0L
+        if (!ScreenTouch.isPlainTap(
+                touchAt,
+                lastClickEventAt,
+                lastScrollEventAt,
+                lastTextEventAt,
+                lastWindowEventAt
+            )
+        ) {
+            return
+        }
+        if (Prefs.participantId(this).isBlank()) return
+        if (!CollectFlags.active(this, CollectItem.CLICKS)) return
+        val app = lastAppPkg ?: return
+        if (app == packageName) return
+        if (touchAt - lastTapTimestamp < TAP_DEBOUNCE_MS) return
+        lastTapTimestamp = touchAt
+        screenTapSeq = touchSeq
+        persistPhone(EventRecord.TAP, app, touchAt)
+        if (SocialAllowlist.contains(app)) {
+            InteractionLive.record("sns", InteractionLive.TAP, touchAt)
+        }
+    }
+
+    /**
+     * Quick switch (swipe along the bottom bar) often changes the active
+     * window without a WINDOW_STATE_CHANGED event. Ask usage stats which app
+     * resumed; the package name never comes from window content.
+     */
+    private fun onWindowsChanged(at: Long) {
+        val active = WindowStateFilter.activeApplicationId(windowSnapshots()) ?: return
+        if (active == lastActiveAppWindowId) return
+        lastActiveAppWindowId = active
+        lastWindowEventAt = at
+        pendingSwitchAt = at
+        handler.removeCallbacks(switchCheck)
+        handler.removeCallbacks(switchRecheck)
+        handler.postDelayed(switchCheck, SWITCH_CHECK_MS)
+        handler.postDelayed(switchRecheck, SWITCH_RECHECK_MS)
+    }
+
+    private fun checkQuickSwitch(final: Boolean) {
+        val at = pendingSwitchAt
+        if (at <= 0L) return
+        if (!Prefs.isLoggingEnabled(this)) return
+        val now = System.currentTimeMillis()
+        val pkg = ForegroundApps.latest(this, now) ?: return
+        val next = PhoneForeground.next(pkg, lastAppPkg, packageName, imePackages) ?: return
+        if (final) pendingSwitchAt = 0L
+        if (next == appOpens.openPkg) return
+        applyForeground(next, at)
+    }
+
     private fun onClipboardChanged() {
         // PRIVACY: never read clipboard contents or coerce them to text.
         val now = System.currentTimeMillis()
@@ -251,7 +412,8 @@ class TimingAccessibilityService : AccessibilityService() {
         val app = pkg ?: return
         if (app == packageName) return
         lastClipboardChangeAt = timestamp
-        if (lastCopyTimestamp > 0L && timestamp - lastCopyTimestamp < CLIP_DEBOUNCE_MS) return
+        // One copy can show several signs (overlay window + announcement).
+        if (lastCopyTimestamp > 0L && timestamp - lastCopyTimestamp < COPY_DEBOUNCE_MS) return
         lastCopyTimestamp = timestamp
         persistPhone(EventRecord.CLIPBOARD_COPY, app, timestamp)
         if (SocialAllowlist.contains(app)) {
@@ -396,6 +558,8 @@ class TimingAccessibilityService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        detachTouchWatcher()
         try {
             unregisterReceiver(screenOffReceiver)
         } catch (_: Exception) {
@@ -413,6 +577,9 @@ class TimingAccessibilityService : AccessibilityService() {
         private const val TAP_DEBOUNCE_MS = 50L
         private const val SCROLL_DEBOUNCE_MS = 250L
         private const val CLIP_DEBOUNCE_MS = 400L
+        private const val COPY_DEBOUNCE_MS = 1_500L
+        private const val SWITCH_CHECK_MS = 400L
+        private const val SWITCH_RECHECK_MS = 1_500L
 
         @Volatile
         private var instance: TimingAccessibilityService? = null

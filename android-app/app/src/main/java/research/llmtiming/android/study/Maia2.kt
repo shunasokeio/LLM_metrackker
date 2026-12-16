@@ -157,6 +157,14 @@ object Maia2 {
 
     val momentaryItems: List<MaiaItem> get() = stateItems
 
+    /**
+     * Both forms use five points scored 1-5. The trait form is labelled
+     * Never … Always; the right-now form is labelled at the ends only,
+     * 1 = Not at all … 5 = Very strong, because frequency words do not fit
+     * a single moment. Reverse-scored items store 6 - choice on both.
+     */
+    fun optionValue(index: Int): Int = index + 1
+
     fun optionScore(item: MaiaItem, neverToAlwaysIndex: Int): Int {
         require(neverToAlwaysIndex in 0 until OPTION_COUNT)
         val score = neverToAlwaysIndex + 1

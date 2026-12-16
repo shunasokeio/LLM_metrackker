@@ -29,6 +29,14 @@ object WindowStateFilter {
         return topApp == null || snapshot.id == topApp.id
     }
 
+    /**
+     * Id of the active application window, or null. A change in this id
+     * without a WINDOW_STATE_CHANGED event is how a quick switch (swipe
+     * along the bottom bar) shows up.
+     */
+    fun activeApplicationId(windows: List<Snapshot>): Int? =
+        windows.firstOrNull { it.isActive && it.type == AccessibilityWindowInfo.TYPE_APPLICATION }?.id
+
     private fun isNoiseType(type: Int): Boolean =
         type == AccessibilityWindowInfo.TYPE_INPUT_METHOD ||
             type == AccessibilityWindowInfo.TYPE_SYSTEM ||

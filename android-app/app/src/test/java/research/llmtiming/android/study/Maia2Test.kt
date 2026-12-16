@@ -49,6 +49,18 @@ class Maia2Test {
     }
 
     @Test
+    fun stateFormUsesTheSameOneToFiveScoring() {
+        assertEquals(1, Maia2.optionValue(0))
+        assertEquals(5, Maia2.optionValue(4))
+        val forward = Maia2.stateItems.first { it.number == 3 }
+        val reverse = Maia2.stateItems.first { it.number == 6 }
+        assertEquals(1, Maia2.optionScore(forward, 0))
+        assertEquals(5, Maia2.optionScore(forward, 4))
+        assertEquals(5, Maia2.optionScore(reverse, 0))
+        assertEquals(1, Maia2.optionScore(reverse, 4))
+    }
+
+    @Test
     fun subscaleIsTheAverageAndThereIsNoTotal() {
         val scores = (1..37).associateWith { 4 }
         val noticing = Maia2.subscaleAverage(Maia2.sections[0], scores)
