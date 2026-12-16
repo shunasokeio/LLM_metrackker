@@ -52,9 +52,13 @@ class HubActivity : AppCompatActivity() {
         }
         binding.buttonBattery.setOnClickListener { requestBatteryExclusion() }
         binding.buttonMaia.setOnClickListener {
-            val slot = MaiaPrompts.state(this).nextIncomplete()
-            if (slot >= 0) {
-                startActivity(Intent(this, Maia2Activity::class.java).putExtra(MaiaNotifier.EXTRA_SLOT, slot))
+            val prompt = MaiaPrompts.state(this).nextIncomplete()
+            if (prompt != null) {
+                startActivity(
+                    Intent(this, Maia2Activity::class.java)
+                        .putExtra(MaiaNotifier.EXTRA_SLOT, prompt.slot)
+                        .putExtra(MaiaNotifier.EXTRA_EXTENSIVE, prompt.extensive)
+                )
             }
         }
         binding.buttonUploadNow.setOnClickListener { uploadNow() }
@@ -102,27 +106,48 @@ class HubActivity : AppCompatActivity() {
 
     private fun bindMaiaProgress() {
         val state = MaiaPrompts.state(this)
-        listOf(binding.dotMaia0, binding.dotMaia1, binding.dotMaia2).forEach {
-            it.visibility = android.view.View.GONE
-        }
-        binding.labelMaiaCount.text = getString(
-            R.string.maia_today_count,
-            state.stateDoneCount(),
-            MaiaSchedule.STATE_HOUR_COUNT
-        )
-        val next = state.nextIncomplete()
-        binding.buttonMaia.isEnabled = next >= 0
+        val now = System.currentTimeMillis()
+        binding.labelMaiaCount.text = getString(R.string.maia_today_count, state.hourlyRemaining(now))
+        binding.viewMaiaHours.bind(state, MaiaSchedule.hourOf(now))
+        binding.labelMaiaLegend.text = hourLegend()
+        val next = state.nextIncomplete(now)
+        binding.buttonMaia.isEnabled = next != null
         binding.buttonMaia.text = when {
-            next < 0 -> getString(R.string.maia_today_done)
-            MaiaSchedule.isTrait(next) -> getString(R.string.maia_take)
+            next == null -> getString(R.string.maia_today_done)
+            state.opensTrait(next) -> getString(R.string.maia_take)
             else -> getString(R.string.maia_take_brief)
         }
         binding.labelMaiaStatus.text = when {
-            next < 0 && state.traitDone() -> getString(R.string.maia_hub_done)
-            next < 0 -> getString(R.string.maia_hub_wait)
-            MaiaSchedule.isTrait(next) -> getString(R.string.maia_hub_todo)
-            else -> getString(R.string.maia_hub_brief)
+            next != null && state.opensTrait(next) -> getString(R.string.maia_hub_todo)
+            next != null -> getString(R.string.maia_hub_brief)
+            state.nextSlotToPrompt(now) == null -> getString(R.string.maia_hub_finished)
+            MaiaSchedule.hourOf(now) < MaiaSchedule.TRAIT_HOUR -> getString(R.string.maia_hub_wait)
+            else -> getString(R.string.maia_hub_done)
         }
+    }
+
+    /** "● Morning form  ● Hourly form  ● After extensive use  ● None", dots in the circle colours. */
+    private fun hourLegend(): CharSequence {
+        val out = android.text.SpannableStringBuilder()
+        val items = listOf(
+            R.color.hour_morning to R.string.maia_legend_morning,
+            R.color.hour_hourly to R.string.maia_legend_hourly,
+            R.color.hour_extensive to R.string.maia_legend_extensive,
+            R.color.hour_none to R.string.maia_legend_none
+        )
+        for ((color, name) in items) {
+            if (out.isNotEmpty()) out.append("   ")
+            val start = out.length
+            out.append("\u25CF")
+            out.setSpan(
+                android.text.style.ForegroundColorSpan(ContextCompat.getColor(this, color)),
+                start,
+                out.length,
+                android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            out.append(' ').append(getString(name))
+        }
+        return out
     }
 
     private fun uploadNow() {

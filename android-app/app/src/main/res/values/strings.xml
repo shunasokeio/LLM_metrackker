@@ -132,7 +132,7 @@
     <string name="paypay_button">Open accessibility settings</string>
     <string name="tracking_channel">Recording status</string>
     <string name="tracking_title">Study recording is on</string>
-    <string name="tracking_body">Questionnaires left today: %1$d</string>
+    <string name="tracking_body">Hourly questionnaires left today: %1$d</string>
     <string name="tracking_paused_title">Study recording is off</string>
     <string name="hub_open_usage">Usage</string>
     <string name="hub_open_battery">Battery</string>
@@ -149,13 +149,16 @@
     <string name="maia_option">%1$d  %2$s</string>
     <string name="maia_retake">Retake questionnaire</string>
     <string name="maia_today_heading">Questionnaires today</string>
-    <string name="maia_today_count">State %1$d / %2$d today</string>
+    <string name="maia_today_count">Hourly questionnaires left today: %1$d</string>
+    <string name="maia_legend_morning">Morning form</string>
+    <string name="maia_legend_hourly">Hourly form</string>
+    <string name="maia_legend_extensive">After extensive use</string>
+    <string name="maia_legend_none">None</string>
     <string name="maia_notify_channel">Questionnaire reminders</string>
     <string name="maia_notify_title">Time for a body-awareness check</string>
     <string name="maia_notify_full">Morning questionnaire: all eight MAIA domains.</string>
     <string name="maia_notify_brief">8 questions about this moment.</string>
     <string name="maia_notify_extensive">8 questions about this moment, after a long app visit.</string>
-    <string name="maia_snooze">Snooze 15 min</string>
     <string name="maia_attention">This is an attention check. Please choose Often.</string>
     <string name="maia_attention_state">This is an attention check. Please choose 3.</string>
     <string name="announcement_title">Message from the study</string>
@@ -171,10 +174,11 @@
     <string name="maia_results_heading">Subscale scores</string>
     <string name="maia_done">Back to hub</string>
     <string name="maia_saved">Questionnaire saved for participant %1$s</string>
-    <string name="maia_hub_done">Today’s trait check is done, and this hour’s state check is done.</string>
-    <string name="maia_hub_wait">The next check is at the coming hour. The daily trait form is at 9:00.</string>
+    <string name="maia_hub_done">No questionnaire is open right now. The next one comes at a random time within the next hour.</string>
+    <string name="maia_hub_finished">No more questionnaires today.</string>
+    <string name="maia_hub_wait">The morning form comes at a random time between 9:00 and 10:00.</string>
     <string name="maia_hub_todo">The morning form is the full MAIA, all eight domains, in a new order each day.</string>
-    <string name="maia_hub_brief">This check is 8 questions about this moment, in a new order each time.</string>
+    <string name="maia_hub_brief">This check is 8 questions about this moment, in a new order each time. It can be answered for 30 minutes.</string>
 
     <string name="collect_app_open">App open</string>
     <string name="collect_app_open_detail">When a different app comes to focus</string>

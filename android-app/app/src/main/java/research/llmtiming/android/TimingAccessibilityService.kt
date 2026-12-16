@@ -22,6 +22,7 @@ import android.view.inputmethod.InputMethodManager
 import research.llmtiming.android.local.EventEntity
 import research.llmtiming.android.local.EventLive
 import research.llmtiming.android.study.AppOpenTracker
+import research.llmtiming.android.study.ExtensiveUse
 import research.llmtiming.android.study.ForegroundApps
 import research.llmtiming.android.study.MaiaFollowup
 import research.llmtiming.android.study.MaiaSchedule
@@ -68,10 +69,11 @@ class TimingAccessibilityService : AccessibilityService() {
     private val touchCheck = Runnable { settleTouch() }
     private val switchCheck = Runnable { checkQuickSwitch(final = false) }
     private val switchRecheck = Runnable { checkQuickSwitch(final = true) }
+    private val extensiveCheck = Runnable { maybeExtensive(System.currentTimeMillis()) }
     private var imePackages: Set<String> = emptySet()
     private var lastAppPkg: String? = null
-    private var foregroundSince: Long = 0L
-    private var extensiveShownFor: String? = null
+    /** Start of the current run of LLM / social apps in the foreground; 0 = none. */
+    private var extensiveRunStart: Long = 0L
     private var suppressCopyUntil: Long = 0L
     private val appOpens = AppOpenTracker()
     private var clipboardManager: ClipboardManager? = null
@@ -436,28 +438,14 @@ class TimingAccessibilityService : AccessibilityService() {
 
     private fun applyForeground(next: String?, at: Long) {
         if (next == null) {
-            val previous = lastAppPkg
-            val started = foregroundSince
             appOpens.onHome()
             lastAppPkg = appOpens.openPkg
-            foregroundSince = 0L
-            if (previous != null && started > 0L && extensiveShownFor != previous) {
-                MaiaFollowup.onSessionEnd(this, previous, at - started, at)
-            }
-            extensiveShownFor = null
+            endExtensiveRun()
             return
         }
         val opened = appOpens.onResumed(next, at) ?: return
-        val previous = lastAppPkg
-        val started = foregroundSince
         lastAppPkg = appOpens.openPkg
-        foregroundSince = at
-        if (previous != null && started > 0L && previous != opened.packageName) {
-            if (extensiveShownFor != previous) {
-                MaiaFollowup.onSessionEnd(this, previous, at - started, at)
-            }
-            extensiveShownFor = null
-        }
+        onExtensiveForeground(opened.packageName, at)
         if (!CollectFlags.active(this, CollectItem.APP_OPEN)) return
         persistAppSwitch("app_open", opened.packageName, opened.at)
     }
@@ -469,17 +457,54 @@ class TimingAccessibilityService : AccessibilityService() {
         return ForegroundApps.latest(this, at) ?: pkg
     }
 
+    /** A qualifying app keeps (or starts) the run; any other app ends it. */
+    private fun onExtensiveForeground(pkg: String, at: Long) {
+        if (!ExtensiveUse.qualifies(pkg)) {
+            endExtensiveRun()
+            return
+        }
+        if (extensiveRunStart <= 0L) extensiveRunStart = at
+        scheduleExtensiveCheck()
+    }
+
+    private fun endExtensiveRun() {
+        extensiveRunStart = 0L
+        handler.removeCallbacks(extensiveCheck)
+    }
+
+    /** A timer, so the prompt fires on time even when no accessibility event arrives. */
+    private fun scheduleExtensiveCheck() {
+        handler.removeCallbacks(extensiveCheck)
+        val now = System.currentTimeMillis()
+        val at = ExtensiveUse.nextCheckAt(
+            extensiveRunStart,
+            MaiaFollowup.hourAvailable(this, now),
+            MaiaSchedule.nextHourStart(now)
+        ) ?: return
+        val delay = (at - now).coerceAtLeast(0L) + EXTENSIVE_TIMER_SLACK_MS
+        handler.postDelayed(extensiveCheck, delay)
+    }
+
     private fun maybeExtensive(now: Long) {
-        val pkg = lastAppPkg ?: return
-        if (foregroundSince <= 0L || extensiveShownFor == pkg) return
-        if (now - foregroundSince < MaiaSchedule.EXTENSIVE_USE_MS) return
-        extensiveShownFor = pkg
-        MaiaFollowup.onSessionEnd(this, pkg, now - foregroundSince, now)
+        val start = extensiveRunStart
+        if (start <= 0L) return
+        val pkg = lastAppPkg
+        if (!ExtensiveUse.qualifies(pkg)) {
+            endExtensiveRun()
+            return
+        }
+        if (!Prefs.isLoggingEnabled(this)) return
+        if (!ExtensiveUse.isDue(now, start)) return
+        if (MaiaFollowup.onExtensiveUse(this, pkg!!, now - start, now)) {
+            extensiveRunStart = now // a later hour needs a new 5-minute run
+        }
+        scheduleExtensiveCheck()
     }
 
     private fun leaveForeground() {
         appOpens.onHome()
         lastAppPkg = appOpens.openPkg
+        endExtensiveRun()
     }
 
     @Suppress("DEPRECATION")
@@ -580,6 +605,7 @@ class TimingAccessibilityService : AccessibilityService() {
         private const val COPY_DEBOUNCE_MS = 1_500L
         private const val SWITCH_CHECK_MS = 400L
         private const val SWITCH_RECHECK_MS = 1_500L
+        private const val EXTENSIVE_TIMER_SLACK_MS = 1_000L
 
         @Volatile
         private var instance: TimingAccessibilityService? = null

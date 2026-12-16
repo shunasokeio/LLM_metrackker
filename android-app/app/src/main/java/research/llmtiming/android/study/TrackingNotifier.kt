@@ -11,7 +11,7 @@ import androidx.core.app.NotificationManagerCompat
 import research.llmtiming.android.Prefs
 import research.llmtiming.android.R
 
-/** Ongoing status: recording on or off, and how many scheduled questionnaires are left today. */
+/** Ongoing status: recording on or off, and how many hourly questionnaires are left today. */
 object TrackingNotifier {
     private const val CHANNEL_ID = "study_tracking"
     private const val NOTIFICATION_ID = 42
@@ -19,7 +19,7 @@ object TrackingNotifier {
     fun update(context: Context) {
         if (!Prefs.hasConsented(context)) return
         ensureChannel(context)
-        val remaining = MaiaPrompts.state(context).scheduledRemaining()
+        val remaining = MaiaPrompts.state(context).hourlyRemaining()
         val recording = Prefs.isLoggingEnabled(context)
         val open = PendingIntent.getActivity(
             context,

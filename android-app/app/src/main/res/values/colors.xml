@@ -12,4 +12,8 @@
     <color name="json_bg">#0F172A</color>
     <color name="json_fg">#E2E8F0</color>
     <color name="bar_track">#E5E7EB</color>
+    <color name="hour_morning">#1D4ED8</color>
+    <color name="hour_hourly">#15803D</color>
+    <color name="hour_extensive">#DC2626</color>
+    <color name="hour_none">#D1D5DB</color>
 </resources>

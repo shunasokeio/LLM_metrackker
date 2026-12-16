@@ -1,28 +1,34 @@
 package research.llmtiming.android.study
 
 import android.content.Context
-import research.llmtiming.android.Allowlist
 import research.llmtiming.android.Prefs
-import research.llmtiming.android.SocialAllowlist
 
-/** Offers the current hour's state form after a long LLM or social-app visit. */
+/**
+ * Extensive-use prompt: the 8-item form, at most once per hour (10:00–21:59).
+ * It is sent as soon as a run reaches 5 minutes, whether or not the hour's
+ * regular prompt already went out and however recently it did. If it comes
+ * first, the hour's regular prompt is not sent.
+ */
 object MaiaFollowup {
-    fun onSessionEnd(context: Context, packageName: String, durationMs: Long, now: Long = System.currentTimeMillis()) {
-        if (durationMs < MaiaSchedule.EXTENSIVE_USE_MS) return
-        if (!Allowlist.contains(packageName) && !SocialAllowlist.contains(packageName)) return
-        if (!Prefs.hasConsented(context)) return
-        val today = MaiaPrompts.state(context, now)
-        if (!today.traitDone()) {
-            if (today.isNotified(MaiaSchedule.TRAIT_SLOT)) return
-            MaiaPrompts.markNotified(context, MaiaSchedule.TRAIT_SLOT)
-            MaiaNotifier.show(context, MaiaSchedule.TRAIT_SLOT)
-            return
-        }
-        val hourKey = MaiaSchedule.localDayKey(now) * 100 + MaiaSchedule.hourOf(now)
-        if (Prefs.extensivePromptHour(context) == hourKey) return
-        Prefs.setExtensivePromptHour(context, hourKey)
-        val slot = MaiaSchedule.stateSlotForHour(MaiaSchedule.hourOf(now)) ?: -1
-        if (slot >= 0) MaiaPrompts.markFollowup(context, slot)
-        MaiaNotifier.show(context, slot, extensive = true, now = now)
+    /** True when the current hour can still take an extensive-use prompt. */
+    fun hourAvailable(context: Context, now: Long = System.currentTimeMillis()): Boolean {
+        val slot = MaiaSchedule.stateSlotForHour(MaiaSchedule.hourOf(now)) ?: return false
+        return MaiaPrompts.state(context, now).extensiveAvailable(slot)
+    }
+
+    /** Returns true if a prompt was sent. */
+    fun onExtensiveUse(
+        context: Context,
+        packageName: String,
+        runMs: Long,
+        now: Long = System.currentTimeMillis()
+    ): Boolean {
+        if (!Prefs.hasConsented(context)) return false
+        if (!ExtensiveUse.isDue(now, now - runMs)) return false
+        if (!hourAvailable(context, now)) return false
+        val slot = MaiaSchedule.stateSlotForHour(MaiaSchedule.hourOf(now)) ?: return false
+        MaiaScheduler.send(context, MaiaPrompt(slot, extensive = true), now, packageName, runMs)
+        MaiaScheduler.ensure(context, now) // skips this hour's regular prompt if not sent yet
+        return true
     }
 }

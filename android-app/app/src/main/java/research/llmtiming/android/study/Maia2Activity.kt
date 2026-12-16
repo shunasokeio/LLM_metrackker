@@ -34,7 +34,7 @@ class Maia2Activity : AppCompatActivity() {
             stateOrder = savedInstanceState.getIntArray(ORDER_STATE)
             displayItems = decodeOrder(savedInstanceState.getIntArray(ORDER_STATE))
         }
-        applyIntent(intent)
+        if (!applyIntent(intent)) return
         if (savedInstanceState != null) restoreAnswers(savedInstanceState)
     }
 
@@ -48,6 +48,7 @@ class Maia2Activity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putInt(SLOT_STATE, slot)
+        outState.putBoolean(EXTENSIVE_STATE, extensive)
         displayItems?.let { outState.putIntArray(ORDER_STATE, encodeOrder(it)) }
         outState.putBoolean(SUBMITTED_STATE, binding.blockResults.visibility == View.VISIBLE)
         outState.putIntegerArrayList(ANSWERS_STATE, ArrayList(formItems().map { item ->
@@ -61,9 +62,11 @@ class Maia2Activity : AppCompatActivity() {
     private fun restoreAnswers(state: Bundle) {
         displayItems = decodeOrder(state.getIntArray(ORDER_STATE))
         val previousSlot = state.getInt(SLOT_STATE, slot)
-        if (previousSlot != slot) {
+        val previousExtensive = state.getBoolean(EXTENSIVE_STATE, extensive)
+        if (previousSlot != slot || previousExtensive != extensive) {
             slot = previousSlot
-            brief = !MaiaSchedule.isTrait(slot)
+            extensive = previousExtensive
+            brief = !MaiaPrompts.state(this).opensTrait(MaiaPrompt(slot, extensive))
             binding.labelMaiaTitle.setText(if (brief) R.string.maia_brief_title else R.string.maia_full_title)
             binding.labelMaiaInstructions.setText(
                 if (brief) R.string.maia_brief_instructions else R.string.maia_form_instructions
@@ -90,23 +93,27 @@ class Maia2Activity : AppCompatActivity() {
         }
     }
 
-    private fun applyIntent(intent: android.content.Intent) {
-        val requested = intent.getIntExtra(MaiaNotifier.EXTRA_SLOT, -1)
-        val today = MaiaPrompts.state(this)
-        extensive = intent.getBooleanExtra(MaiaNotifier.EXTRA_EXTENSIVE, false)
-        if (extensive) {
-            slot = requested.takeIf { it in 1 until MaiaSchedule.SLOT_COUNT }
-                ?: MaiaSchedule.stateSlotForHour(MaiaSchedule.hourOf(System.currentTimeMillis()))
-                ?: -1
-            brief = true
-        } else {
-            slot = if (requested in 0 until MaiaSchedule.SLOT_COUNT && !today.isDone(requested)) {
-                requested
-            } else {
-                today.nextIncomplete().takeIf { it >= 0 } ?: 0
-            }
-            brief = !MaiaSchedule.isTrait(slot)
+    /**
+     * Opens the prompt the notification belongs to if it is still open;
+     * otherwise whatever is open now (see MaiaDayState.nextIncomplete).
+     * With nothing open, says so and closes instead of falling back to a form.
+     */
+    private fun applyIntent(intent: android.content.Intent): Boolean {
+        val requested = MaiaPrompt(
+            intent.getIntExtra(MaiaNotifier.EXTRA_SLOT, -1),
+            intent.getBooleanExtra(MaiaNotifier.EXTRA_EXTENSIVE, false)
+        )
+        val now = System.currentTimeMillis()
+        val today = MaiaPrompts.state(this, now)
+        val pick = if (today.isOpen(requested, now)) requested else today.nextIncomplete(now)
+        if (pick == null) {
+            Toast.makeText(this, R.string.maia_today_done, Toast.LENGTH_LONG).show()
+            finish()
+            return false
         }
+        slot = pick.slot
+        extensive = pick.extensive
+        brief = !today.opensTrait(pick)
         if (displayItems == null) {
             displayItems = shuffledForm()
         }
@@ -117,6 +124,7 @@ class Maia2Activity : AppCompatActivity() {
         binding.blockForm.visibility = View.VISIBLE
         binding.blockResults.visibility = View.GONE
         renderForm()
+        return true
     }
 
     private fun formItems(): List<MaiaItem> =
@@ -295,8 +303,8 @@ class Maia2Activity : AppCompatActivity() {
             note = "slot=$slot form=$form source=$source attention=" + if (attentionPass) "pass" else "fail",
             timestamp = ts
         )
-        if (slot in 0 until MaiaSchedule.SLOT_COUNT) MaiaPrompts.markDone(this, slot)
-        if (brief) MaiaPrompts.markStateAnswered(this)
+        MaiaPrompts.markAnswered(this, MaiaPrompt(slot, extensive), trait = !brief, now = ts)
+        MaiaNotifier.cancel(this)
         Prefs.setMaiaSummary(this, localizedScoreSummary(scoresByItem))
         MaiaScheduler.ensure(this)
         TrackingNotifier.update(this)
@@ -325,6 +333,7 @@ class Maia2Activity : AppCompatActivity() {
 
     companion object {
         private const val SLOT_STATE = "maia_slot_state"
+        private const val EXTENSIVE_STATE = "maia_extensive_state"
         private const val ANSWERS_STATE = "maia_answers_state"
         private const val SUBMITTED_STATE = "maia_submitted_state"
         private const val ORDER_STATE = "maia_order_state"

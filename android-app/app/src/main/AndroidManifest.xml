@@ -72,10 +72,6 @@
             android:name=".study.MaiaAlarmReceiver"
             android:exported="false" />
 
-        <receiver
-            android:name=".study.MaiaSnoozeReceiver"
-            android:exported="false" />
-
         <service
             android:name=".TimingAccessibilityService"
             android:exported="true"

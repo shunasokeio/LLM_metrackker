@@ -118,7 +118,6 @@
             android:background="@color/surface"
             android:descendantFocusability="blocksDescendants"
             android:fillViewport="false"
-            android:nestedScrollingEnabled="true"
             android:overScrollMode="ifContentScrolls"
             android:scrollbars="vertical">
 
@@ -275,33 +274,26 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <View
-                android:id="@+id/dotMaia0"
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:background="@drawable/maia_dot_empty" />
-
-            <View
-                android:id="@+id/dotMaia1"
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:layout_marginStart="10dp"
-                android:background="@drawable/maia_dot_empty" />
-
-            <View
-                android:id="@+id/dotMaia2"
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:layout_marginStart="10dp"
-                android:background="@drawable/maia_dot_empty" />
-
             <TextView
                 android:id="@+id/labelMaiaCount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
                 android:textColor="@color/muted" />
         </LinearLayout>
+
+        <research.llmtiming.android.study.HourCirclesView
+            android:id="@+id/viewMaiaHours"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" />
+
+        <TextView
+            android:id="@+id/labelMaiaLegend"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="@color/muted"
+            android:textSize="12sp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/buttonMaia"

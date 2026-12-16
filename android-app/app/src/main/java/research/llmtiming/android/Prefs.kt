@@ -24,7 +24,11 @@ object Prefs {
     private const val KEY_MAIA_FOLLOWUP_SLOTS = "maia2_followup_slots"
     private const val KEY_MAIA_STATE_FILLED = "maia2_state_filled"
     private const val KEY_INSTALL_ID = "install_id"
-    private const val KEY_EXTENSIVE_DAY = "maia_extensive_day"
+    private const val KEY_MAIA_LAST_PROMPT_AT = "maia_last_prompt_at"
+    private const val KEY_MAIA_EXT_TIMES = "maia2_ext_times"
+    private const val KEY_MAIA_EXT_DONE_SLOTS = "maia2_ext_done_slots"
+    private const val KEY_MAIA_MORNING_HOURS = "maia2_morning_hour_slots"
+    private const val KEY_MAIA_HOURLY_STATE_SLOTS = "maia2_hourly_state_slots"
     private const val KEY_SEEN_ANNOUNCEMENTS = "seen_announcements"
     private const val KEY_AUTH_UID = "auth_uid"
     private const val KEY_AUTH_EMAIL = "auth_email"
@@ -188,6 +192,38 @@ object Prefs {
         prefs(context).edit().putInt(KEY_MAIA_FOLLOWUP_SLOTS, mask).apply()
     }
 
+    /** Per hour: when the extensive-use prompt was sent (0 = not sent). */
+    fun maiaExtTimes(context: Context): LongArray {
+        val raw = prefs(context).getString(KEY_MAIA_EXT_TIMES, "") ?: ""
+        if (raw.isBlank()) return LongArray(0)
+        return raw.split(',').mapNotNull { it.toLongOrNull() }.toLongArray()
+    }
+
+    fun setMaiaExtTimes(context: Context, times: LongArray) {
+        prefs(context).edit().putString(KEY_MAIA_EXT_TIMES, times.joinToString(",")).apply()
+    }
+
+    /** Hours whose extensive-use prompt was answered (red circle). */
+    fun maiaExtDoneSlots(context: Context): Int = prefs(context).getInt(KEY_MAIA_EXT_DONE_SLOTS, 0)
+
+    fun setMaiaExtDoneSlots(context: Context, mask: Int) {
+        prefs(context).edit().putInt(KEY_MAIA_EXT_DONE_SLOTS, mask).apply()
+    }
+
+    /** Hours in which the morning form was answered (blue circle). */
+    fun maiaMorningHourSlots(context: Context): Int = prefs(context).getInt(KEY_MAIA_MORNING_HOURS, 0)
+
+    fun setMaiaMorningHourSlots(context: Context, mask: Int) {
+        prefs(context).edit().putInt(KEY_MAIA_MORNING_HOURS, mask).apply()
+    }
+
+    /** Hours whose regular prompt was answered with the 8-item form (green circle). */
+    fun maiaHourlyStateSlots(context: Context): Int = prefs(context).getInt(KEY_MAIA_HOURLY_STATE_SLOTS, 0)
+
+    fun setMaiaHourlyStateSlots(context: Context, mask: Int) {
+        prefs(context).edit().putInt(KEY_MAIA_HOURLY_STATE_SLOTS, mask).apply()
+    }
+
     fun maiaStateFilled(context: Context): Int =
         prefs(context).getInt(KEY_MAIA_STATE_FILLED, 0)
 
@@ -203,11 +239,12 @@ object Prefs {
         return created
     }
 
-    fun extensivePromptHour(context: Context): Int =
-        prefs(context).getInt(KEY_EXTENSIVE_DAY, 0)
+    /** When the last questionnaire prompt of any kind went out (kept across days). */
+    fun lastMaiaPromptAt(context: Context): Long =
+        prefs(context).getLong(KEY_MAIA_LAST_PROMPT_AT, 0L)
 
-    fun setExtensivePromptHour(context: Context, hourKey: Int) {
-        prefs(context).edit().putInt(KEY_EXTENSIVE_DAY, hourKey).apply()
+    fun setLastMaiaPromptAt(context: Context, at: Long) {
+        prefs(context).edit().putLong(KEY_MAIA_LAST_PROMPT_AT, at).apply()
     }
 
     fun seenAnnouncements(context: Context): Set<String> {
