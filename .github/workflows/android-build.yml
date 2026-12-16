@@ -1,0 +1,101 @@
+name: Build Android APKs
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Version name (optional, e.g. 1.2.0)'
+        type: string
+      version_code:
+        description: 'Version code (optional, integer; increase for updates)'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+        working-directory: android-app
+    env:
+      VERSION_NAME: ${{ inputs.version_name }}
+      VERSION_CODE: ${{ inputs.version_code }}
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set Android build inputs
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [[ -n "$VERSION_NAME" ]]; then
+            if [[ ! "$VERSION_NAME" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]{0,79}$ ]]; then
+              echo "::error::Version name must start with a letter or digit and use only letters, digits, periods, underscores, plus signs, and hyphens (max 80 characters)."
+              exit 1
+            fi
+            printf 'ORG_GRADLE_PROJECT_androidVersionName=%s\n' "$VERSION_NAME" >> "$GITHUB_ENV"
+          fi
+          if [[ -n "$VERSION_CODE" ]]; then
+            if [[ ! "$VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ ]] || (( VERSION_CODE > 2100000000 )); then
+              echo "::error::Version code must be an integer from 1 to 2100000000."
+              exit 1
+            fi
+            printf 'ORG_GRADLE_PROJECT_androidVersionCode=%s\n' "$VERSION_CODE" >> "$GITHUB_ENV"
+          fi
+          if [[ -n "$GOOGLE_SERVICES_JSON" ]]; then
+            printf '%s\n' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          fi
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Build debug APK
+        run: ./gradlew --no-daemon :app:assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-debug${{ inputs.version_name && format('-{0}', inputs.version_name) || '' }}${{ inputs.version_code && format('-{0}', inputs.version_code) || '' }}
+          path: android-app/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          overwrite: true
+
+      - name: Build and verify signed release APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ vars.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [[ -z "$ANDROID_KEYSTORE_BASE64" || -z "$ANDROID_KEYSTORE_PASSWORD" || -z "$ANDROID_KEY_ALIAS" ]]; then
+            echo "::error::Set the ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD Actions secrets and the ANDROID_KEY_ALIAS Actions variable."
+            exit 1
+          fi
+
+          umask 077
+          export ANDROID_KEYSTORE_PATH
+          ANDROID_KEYSTORE_PATH="$(mktemp "$RUNNER_TEMP/android-release.XXXXXX")"
+          trap 'rm -f -- "$ANDROID_KEYSTORE_PATH"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+          unset ANDROID_KEYSTORE_BASE64
+
+          ./gradlew --no-daemon :app:assembleRelease
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk
+
+      - name: Upload signed release APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-release${{ inputs.version_name && format('-{0}', inputs.version_name) || '' }}${{ inputs.version_code && format('-{0}', inputs.version_code) || '' }}
+          path: android-app/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          overwrite: true

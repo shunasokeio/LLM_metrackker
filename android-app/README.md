@@ -13,7 +13,7 @@ Privacy-preserving research instrument for **interaction timing** while a consen
 
 This is the mobile counterpart of the desktop (macOS + Firefox) collector. Attach this document to the same IRB protocol. The privacy rule is identical: **timestamps and event type only — never content.**
 
-The app is a **debug APK for sideload**. It is not intended for Play Store submission.
+The app is distributed as a **sideloaded APK**. It is not intended for Play Store submission.
 
 ---
 
@@ -150,6 +150,32 @@ If the OS kills the service, the start/stop preference is kept. Re-enable the ac
 User profiles are `users/{uid}` (`email`, `created_at`, `study_id`). New uploads are create-only batch documents at `users/{uid}/batches/{batchId}`: `participant_id`, `study_id`, `platform`, `uploaded_at`, and an `events` list of the same timing fields as before (`timestamp`, `module`, `event_type`, `app_package`, and optional scores, duration, `note`). Older builds still write one document per event at `users/{uid}/events/{eventId}`. Deploy `firestore.rules` before installing a build that writes batches. Sign-in and upload use HTTPS to Identity Toolkit and Firestore (no Google Play services). Lab exports use the Firebase Admin / Console path (bypasses client rules). `analysis/derive-android.js` expands a batch document back into individual events.
 
 Do not commit a real `google-services.json`.
+
+---
+
+## Build APKs with GitHub Actions
+
+Once the workflow is on the default branch, open **Actions → Build Android
+APKs → Run workflow** in GitHub. The optional `version_name` and `version_code`
+inputs apply to both APKs; leave them blank to use the Gradle defaults. Increase
+`version_code` for releases that update an installed build. Download the debug
+and signed release APKs from the run's **Artifacts** section.
+
+In **Settings → Secrets and variables → Actions**, configure:
+
+| Name | Type | Value |
+|---|---|---|
+| `ANDROID_KEYSTORE_BASE64` | Secret | Base64 of the release keystore file |
+| `ANDROID_KEYSTORE_PASSWORD` | Secret | Keystore password, without surrounding quotes |
+| `ANDROID_KEY_ALIAS` | Variable | Alias of the release key |
+| `ANDROID_KEY_PASSWORD` | Secret | Required only if the key password differs from the keystore password |
+| `ANDROID_GOOGLE_SERVICES_JSON` | Secret | Optional: contents of the lab's `google-services.json`. Without it, both builds use the example config and won't connect to the lab Firebase project. |
+
+Use the same release key as previous releases so Android can install updates
+over them. To encode the keystore on Windows, run
+`[Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\path\to\release.jks"))`
+in PowerShell. On macOS or Linux, run `base64 < release.jks`. Keep the keystore
+and its Base64 value out of Git.
 
 ---
 

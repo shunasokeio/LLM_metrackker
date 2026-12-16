@@ -13,13 +13,30 @@ android {
         applicationId = "research.llmtiming.android"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = providers.gradleProperty("androidVersionCode").orNull?.let {
+            val code = it.toIntOrNull()
+            require(code != null && code in 1..2_100_000_000) {
+                "androidVersionCode must be an integer from 1 to 2100000000"
+            }
+            code
+        } ?: 1
+        versionName = providers.gradleProperty("androidVersionName").getOrElse("1.0.0")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    val releaseSigning = providers.environmentVariable("ANDROID_KEYSTORE_PATH").orNull?.let { path ->
+        val password = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").get()
+        signingConfigs.create("release") {
+            storeFile = file(path)
+            storePassword = password
+            keyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").get()
+            keyPassword = providers.environmentVariable("ANDROID_KEY_PASSWORD").orElse(password).get()
+        }
     }
 
     buildTypes {
         release {
+            signingConfig = releaseSigning
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
