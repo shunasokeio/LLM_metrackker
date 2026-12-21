@@ -1,0 +1,155 @@
+/* A4 recruitment poster. Open in a browser and Print → Save as PDF (A4, margins none, background graphics on). */
+@page { size: A4; margin: 0; }
+
+:root {
+  --paper: #f3ecdf;
+  --paper-deep: #e7dccb;
+  --ink: #1a1714;
+  --muted: #5e564c;
+  --line: #d4c6b2;
+  --accent: #1e463c;
+  --sans: "Source Sans 3", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  --display: "Fraunces", "Hiragino Mincho ProN", "Noto Serif JP", serif;
+}
+body.main { --accent: #8d3a2a; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #888; }
+body {
+  font-family: var(--sans);
+  color: var(--ink);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.sheet {
+  width: 210mm;
+  height: 297mm;
+  margin: 10mm auto;
+  padding: 12mm 14mm 10mm;
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  gap: 4mm;
+  overflow: hidden;
+}
+@media print {
+  html, body { background: none; }
+  .sheet { margin: 0; }
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 9.5pt;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.tag {
+  padding: 1.2mm 3mm;
+  border: 0.4mm solid var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+
+h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 560;
+  font-size: 27pt;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+h1 .en {
+  display: block;
+  margin-top: 2mm;
+  font-size: 15pt;
+  line-height: 1.2;
+  color: var(--muted);
+}
+.deck { margin: 2.5mm 0 0; font-size: 11.5pt; line-height: 1.5; }
+.deck .en { display: block; color: var(--muted); font-size: 10pt; }
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: 0.6mm solid var(--ink);
+  border-bottom: 0.3mm solid var(--line);
+}
+.facts div { padding: 2.5mm 3mm 2.8mm; }
+.facts div + div { border-left: 0.3mm solid var(--line); }
+.facts span { display: block; font-size: 8.5pt; color: var(--muted); }
+.facts strong {
+  display: block;
+  margin-top: 1mm;
+  font-family: var(--display);
+  font-weight: 560;
+  font-size: 17pt;
+  line-height: 1.1;
+  white-space: nowrap;
+  color: var(--accent);
+}
+.facts small { display: block; font-size: 8.5pt; color: var(--muted); }
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4.5mm 8mm;
+  flex: 1;
+  align-content: start;
+}
+h2 {
+  margin: 0 0 2mm;
+  padding-bottom: 1.2mm;
+  border-bottom: 0.3mm solid var(--line);
+  font-size: 12.5pt;
+}
+h2 .en { font-weight: 400; color: var(--muted); font-size: 9.5pt; margin-left: 2mm; }
+ul { margin: 0; padding: 0; list-style: none; }
+li { padding: 0.8mm 0 0.8mm 4mm; position: relative; font-size: 10.2pt; line-height: 1.35; }
+li::before { content: ""; position: absolute; left: 0; top: 2.6mm; width: 1.6mm; height: 1.6mm; background: var(--accent); }
+li .en { display: block; color: var(--muted); font-size: 8.8pt; }
+
+.privacy {
+  grid-column: 1 / -1;
+  padding: 3.5mm 5mm;
+  background: var(--ink);
+  color: var(--paper);
+}
+.privacy h2 { border-color: rgba(243, 236, 223, 0.3); }
+.privacy h2 .en, .privacy li .en { color: rgba(243, 236, 223, 0.7); }
+.privacy ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 5mm; }
+.privacy li::before { background: var(--paper); }
+.privacy p { margin: 2mm 0 0; font-size: 9pt; color: rgba(243, 236, 223, 0.8); }
+
+.pay td { padding: 0.6mm 0; font-size: 10pt; vertical-align: top; }
+.pay td:last-child { text-align: right; white-space: nowrap; padding-left: 3mm; font-weight: 600; }
+.pay table { width: 100%; border-collapse: collapse; }
+.pay td .en { margin-left: 2mm; color: var(--muted); font-size: 8.2pt; font-weight: 400; }
+.pay p { margin: 1.5mm 0 0; font-size: 8.5pt; color: var(--muted); line-height: 1.4; }
+
+.foot {
+  display: grid;
+  grid-template-columns: 32mm 1fr;
+  gap: 6mm;
+  align-items: center;
+  padding-top: 4mm;
+  border-top: 0.6mm solid var(--ink);
+}
+.qr {
+  width: 32mm;
+  height: 32mm;
+  border: 0.4mm dashed var(--muted);
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: 8pt;
+  color: var(--muted);
+}
+.foot strong { display: block; font-size: 13pt; }
+.foot .en { color: var(--muted); font-size: 9.5pt; }
+.foot p { margin: 1mm 0 0; font-size: 9pt; line-height: 1.45; }
+.token { background: var(--paper-deep); padding: 0 1mm; font-family: ui-monospace, Menlo, monospace; font-size: 0.9em; }

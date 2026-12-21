@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" data-title-en="Everyday phone use study — choose a page" data-title-ja="ふだんのスマホ利用の研究 — ページを選ぶ">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Everyday phone use study — choose a page</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    (function () {
+      var saved;
+      try { saved = localStorage.getItem("recruit-lang"); } catch (e) {}
+      var lang = saved === "ja" || saved === "en" ? saved : ((navigator.language || "").toLowerCase().indexOf("ja") === 0 ? "ja" : "en");
+      document.documentElement.lang = lang;
+    })();
+  </script>
+</head>
+<body>
+  <header class="bar">
+    <span class="mark">Phone study</span>
+    <span class="stamp en">Recruitment</span>
+    <span class="stamp ja">参加者募集</span>
+    <div class="langs" role="group" aria-label="Language">
+      <button type="button" data-set-lang="en">EN</button>
+      <button type="button" data-set-lang="ja">日本語</button>
+    </div>
+  </header>
+  <main class="wrap chooser">
+    <h1 class="en">Which study were you invited to?</h1>
+    <h1 class="ja">どちらの調査に招待されましたか？</h1>
+    <div class="cards">
+      <a class="card pilot" href="pilot/index.html">
+        <strong class="en">Pilot</strong>
+        <strong class="ja">パイロット</strong>
+        <span class="en">A short trial run before the main study.</span>
+        <span class="ja">本調査の前に行う、短い試行です。</span>
+      </a>
+      <a class="card main" href="main/index.html">
+        <strong class="en">Main</strong>
+        <strong class="ja">本調査</strong>
+        <span class="en">The full study, with compensation.</span>
+        <span class="ja">謝礼のある、本番の調査です。</span>
+      </a>
+    </div>
+  </main>
+  <script src="lang.js"></script>
+</body>
+</html>
